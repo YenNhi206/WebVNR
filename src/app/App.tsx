@@ -2,57 +2,16 @@ import { useState, useEffect, useRef } from "react";
 import { motion, AnimatePresence } from "motion/react";
 import { ComposableMap, Geographies, Geography, Marker } from "react-simple-maps";
 import { X, ChevronLeft, ChevronRight, Play, Pause } from "lucide-react";
+import VN_GEO from "./data/vietnam-provinces.geo.json";
 
-// ── Inline GeoJSON — no external fetch needed ─────────────────────────────────
+// Real administrative boundaries for all 63 provinces/cities (pre-2025 merger),
+// simplified from the Free-GIS-Data dataset — see ATTRIBUTIONS.md.
+// Each feature's properties carry { id, name, cx, cy } (cx/cy = polygon centroid).
+interface GeoProps { id: string; name: string; cx: number; cy: number }
 
-// Vietnam outline (geographically accurate, ~45 key points, clockwise from NW)
-const VN_OUTLINE: [number, number][] = [
-  [102.15, 22.50], [103.50, 22.95], [104.00, 23.38], [105.20, 23.38],
-  [106.00, 22.85], [107.00, 22.00], [108.00, 21.52], [107.38, 21.00],
-  [106.95, 20.90], [106.35, 20.20], [106.05, 19.78], [105.72, 19.05],
-  [106.50, 18.30], [106.62, 17.52], [107.12, 16.92], [107.85, 16.42],
-  [108.22, 16.08], [108.58, 15.62], [108.95, 14.92], [109.15, 14.02],
-  [109.32, 13.18], [109.48, 12.55], [109.18, 11.55], [108.35, 10.82],
-  [107.32, 10.32], [106.88, 10.05], [106.45, 9.62],  [105.78, 9.25],
-  [104.82, 8.62],  [104.45, 9.95],  [103.98, 10.10], [104.40, 10.52],
-  [105.12, 11.02], [106.02, 11.35], [107.05, 11.82], [107.82, 12.52],
-  [107.55, 14.98], [106.55, 16.52], [106.05, 17.22], [104.88, 18.00],
-  [103.82, 19.52], [104.48, 20.00], [103.72, 20.52], [102.52, 21.52],
-  [102.18, 22.20], [102.15, 22.50],
-];
-
-// Historical province polygons (simplified, geographically positioned)
-const PROVINCE_POLYS: Record<string, [number, number][]> = {
-  "ha-noi":    [[105.28,21.38],[105.82,21.35],[106.02,21.15],[105.98,20.85],[105.70,20.68],[105.28,20.72],[105.10,21.05],[105.28,21.38]],
-  "hai-phong": [[106.45,21.12],[106.95,21.08],[107.05,20.82],[106.88,20.65],[106.52,20.65],[106.42,20.92],[106.45,21.12]],
-  "thanh-hoa": [[104.62,20.62],[105.95,20.48],[106.05,20.05],[105.82,19.68],[105.35,19.48],[104.78,19.58],[104.62,19.95],[104.62,20.62]],
-  "nghe-an":   [[103.55,19.98],[105.68,19.58],[105.78,19.18],[105.52,18.85],[104.88,18.65],[103.75,18.92],[103.52,19.45],[103.55,19.98]],
-  "ha-tinh":   [[104.98,18.85],[106.38,18.52],[106.55,18.05],[106.28,17.82],[105.62,17.72],[104.95,17.95],[104.88,18.42],[104.98,18.85]],
-  "hue":       [[107.02,16.82],[107.85,16.75],[108.18,16.48],[107.95,16.12],[107.55,16.02],[107.00,16.22],[106.95,16.58],[107.02,16.82]],
-  "quang-nam": [[107.32,16.18],[108.05,16.05],[108.55,15.85],[108.60,15.38],[108.28,15.10],[107.65,15.08],[107.35,15.42],[107.28,15.88],[107.32,16.18]],
-  "binh-dinh": [[108.22,14.65],[109.12,14.28],[109.22,13.88],[108.90,13.55],[108.42,13.52],[108.18,13.88],[108.18,14.28],[108.22,14.65]],
-  "sai-gon":   [[106.40,11.18],[106.92,11.15],[107.05,10.82],[106.88,10.48],[106.55,10.38],[106.30,10.62],[106.25,10.95],[106.40,11.18]],
-  "my-tho":    [[105.80,10.72],[106.58,10.68],[106.65,10.32],[106.28,10.08],[105.88,10.12],[105.75,10.42],[105.80,10.72]],
-};
-
-// Build inline GeoJSON FeatureCollection
-function buildGeo() {
-  const features: object[] = [
-    {
-      type: "Feature",
-      properties: { id: "_outline" },
-      geometry: { type: "Polygon", coordinates: [VN_OUTLINE] },
-    },
-    ...Object.entries(PROVINCE_POLYS).map(([id, coords]) => ({
-      type: "Feature",
-      properties: { id },
-      geometry: { type: "Polygon", coordinates: [coords] },
-    })),
-  ];
-  return { type: "FeatureCollection", features };
-}
-
-const VN_GEO = buildGeo();
+const PROVINCE_META: Record<string, GeoProps> = Object.fromEntries(
+  (VN_GEO as { features: { properties: GeoProps }[] }).features.map((f) => [f.properties.id, f.properties])
+);
 
 // ── Province Data ─────────────────────────────────────────────────────────────
 
@@ -70,6 +29,7 @@ interface Province {
   name: string;
   month: string;
   order: number;
+  year: number; // year the first chi bộ/Đảng bộ was founded — drives the era color
   lon: number;
   lat: number;
   image: string;
@@ -77,9 +37,19 @@ interface Province {
   story: { opening: string; bullets: string[] };
 }
 
+// Founding wave (1929–1930, around the Party's own founding) renders red;
+// everything organized later renders gold.
+const ERA_COLORS = {
+  early: { solid: "#C41E3A", mid: "rgba(196,30,58,0.62)", low: "rgba(196,30,58,0.35)", glow: "rgba(196,30,58,0.18)" },
+  later: { solid: "#C9A84C", mid: "rgba(201,168,76,0.62)", low: "rgba(201,168,76,0.35)", glow: "rgba(201,168,76,0.18)" },
+} as const;
+function eraColors(year: number) {
+  return year <= 1930 ? ERA_COLORS.early : ERA_COLORS.later;
+}
+
 const PROVINCES: Province[] = [
   {
-    id: "ha-noi", name: "Hà Nội", month: "Tháng 3, 1930", order: 1,
+    id: "ha-noi", name: "Hà Nội", month: "Tháng 3, 1930", order: 17, year: 1930,
     lon: 105.85, lat: 21.03,
     image: "https://images.unsplash.com/photo-1528360983277-13d401cdc186?w=700&h=380&fit=crop&auto=format",
     cell: {
@@ -100,7 +70,49 @@ const PROVINCES: Province[] = [
     },
   },
   {
-    id: "hai-phong", name: "Hải Phòng", month: "Tháng 4, 1930", order: 2,
+    id: "quang-ninh", name: "Quảng Ninh", month: "23/2/1930", order: 16, year: 1930,
+    lon: 107.21, lat: 21.06,
+    image: "https://images.unsplash.com/photo-1559181567-c3190100191e?w=700&h=380&fit=crop&auto=format",
+    cell: {
+      district: "Vùng mỏ Đông Triều",
+      location: "Mỏ than Mạo Khê",
+      date: "23 tháng 2 năm 1930",
+      founders: ["Đặng Châu Tuệ", "Nguyễn Văn Cừ"],
+      members: "5 đảng viên đầu tiên",
+      keyEvent: "Nguyễn Văn Cừ trực tiếp gây dựng cơ sở trong công nhân mỏ — chi bộ vùng mỏ đầu tiên của Đảng",
+    },
+    story: {
+      opening: "Vùng than đen Đông Bắc — ngọn lửa cách mạng bén trong lòng đất mỏ.",
+      bullets: [
+        "20 ngày sau khi Đảng ra đời, Nguyễn Văn Cừ về Mạo Khê gây dựng cơ sở trong thợ mỏ",
+        "23/2/1930: 5 đảng viên họp tại xóm thợ nam mỏ, bầu Đặng Châu Tuệ làm Bí thư",
+        "Chi bộ Mạo Khê trở thành hạt nhân lan tỏa phong trào công nhân toàn vùng mỏ Quảng Ninh",
+      ],
+    },
+  },
+  {
+    id: "hung-yen", name: "Hưng Yên", month: "Cuối 1929", order: 20, year: 1929,
+    lon: 106.06, lat: 20.82,
+    image: "https://images.unsplash.com/photo-1506905925346-21bda4d32df4?w=700&h=380&fit=crop&auto=format",
+    cell: {
+      district: "Huyện Khoái Châu",
+      location: "Làng Sài Thị",
+      date: "Cuối tháng 12 năm 1929",
+      founders: ["Đào Văn Đoán", "Trịnh Đình Ấn", "Nguyễn Ngọc Cửu"],
+      members: "7 đảng viên đầu tiên",
+      keyEvent: "Chi bộ Thanh niên Cách mạng Sài Thị chuyển thành chi bộ Đông Dương Cộng sản Đảng — chi bộ cộng sản đầu tiên của tỉnh",
+    },
+    story: {
+      opening: "Đất Bãi Sậy quật cường — nơi phong trào yêu nước nối tiếp qua nhiều thế hệ.",
+      bullets: [
+        "7 đồng chí ở Sài Thị, Thuần Lễ, Đại Quan họp bí mật cuối tháng 12/1929",
+        "Đào Văn Đoán được bầu làm Bí thư chi bộ Sài Thị đầu tiên của tỉnh",
+        "Từ hạt nhân Sài Thị, cơ sở Đảng lan ra khắp huyện Khoái Châu đầu năm 1930",
+      ],
+    },
+  },
+  {
+    id: "hai-phong", name: "Hải Phòng", month: "Tháng 4, 1930", order: 19, year: 1930,
     lon: 106.68, lat: 20.87,
     image: "https://images.unsplash.com/photo-1559181567-c3190100191e?w=700&h=380&fit=crop&auto=format",
     cell: {
@@ -121,7 +133,7 @@ const PROVINCES: Province[] = [
     },
   },
   {
-    id: "thanh-hoa", name: "Thanh Hóa", month: "Tháng 7, 1930", order: 3,
+    id: "thanh-hoa", name: "Thanh Hóa", month: "Tháng 7, 1930", order: 26, year: 1930,
     lon: 105.78, lat: 19.81,
     image: "https://images.unsplash.com/photo-1506905925346-21bda4d32df4?w=700&h=380&fit=crop&auto=format",
     cell: {
@@ -142,7 +154,7 @@ const PROVINCES: Province[] = [
     },
   },
   {
-    id: "nghe-an", name: "Nghệ An", month: "Tháng 3, 1930", order: 4,
+    id: "nghe-an", name: "Nghệ An", month: "Tháng 3, 1930", order: 27, year: 1930,
     lon: 104.92, lat: 19.23,
     image: "https://images.unsplash.com/photo-1558618666-fcd25c85cd64?w=700&h=380&fit=crop&auto=format",
     cell: {
@@ -163,7 +175,7 @@ const PROVINCES: Province[] = [
     },
   },
   {
-    id: "ha-tinh", name: "Hà Tĩnh", month: "Tháng 4, 1930", order: 5,
+    id: "ha-tinh", name: "Hà Tĩnh", month: "Tháng 4, 1930", order: 28, year: 1930,
     lon: 105.68, lat: 18.35,
     image: "https://images.unsplash.com/photo-1599571234909-29ed5d1321d6?w=700&h=380&fit=crop&auto=format",
     cell: {
@@ -184,7 +196,7 @@ const PROVINCES: Province[] = [
     },
   },
   {
-    id: "hue", name: "Huế — Thừa Thiên", month: "Tháng 4, 1930", order: 6,
+    id: "hue", name: "Huế — Thừa Thiên", month: "Tháng 4, 1930", order: 31, year: 1930,
     lon: 107.59, lat: 16.46,
     image: "https://images.unsplash.com/photo-1566417713940-fe7c737a9ef2?w=700&h=380&fit=crop&auto=format",
     cell: {
@@ -205,7 +217,7 @@ const PROVINCES: Province[] = [
     },
   },
   {
-    id: "quang-nam", name: "Quảng Nam", month: "28/3/1930", order: 7,
+    id: "quang-nam", name: "Quảng Nam", month: "28/3/1930", order: 33, year: 1930,
     lon: 108.12, lat: 15.57,
     image: "https://images.unsplash.com/photo-1548534612-5e618851b7e3?w=700&h=380&fit=crop&auto=format",
     cell: {
@@ -226,28 +238,49 @@ const PROVINCES: Province[] = [
     },
   },
   {
-    id: "binh-dinh", name: "Bình Định", month: "Tháng 6, 1930", order: 8,
-    lon: 108.92, lat: 14.17,
-    image: "https://images.unsplash.com/photo-1559592413-7cec4d0cae2b?w=700&h=380&fit=crop&auto=format",
+    id: "quang-ngai", name: "Quảng Ngãi", month: "Tháng 3, 1930", order: 34, year: 1930,
+    lon: 108.65, lat: 14.99,
+    image: "https://images.unsplash.com/photo-1558618666-fcd25c85cd64?w=700&h=380&fit=crop&auto=format",
     cell: {
-      district: "Huyện Tuy Phước",
-      location: "Làng Nhơn Thành, huyện Tuy Phước",
-      date: "Tháng 6 năm 1930",
-      founders: ["Trần Lương", "Nguyễn Trân"],
-      members: "4 đảng viên — giáo viên và nông dân",
-      keyEvent: "Chỉ 6 tháng sau: Nông hội Đỏ bí mật có mặt ở 12 làng — tốc độ lan rộng nhanh nhất Nam Trung Bộ",
+      district: "Tỉnh Quảng Ngãi",
+      location: "Làng Tân Hội",
+      date: "Tháng 3 năm 1930",
+      founders: ["Nguyễn Nghiêm"],
+      members: "Bí thư đầu tiên: Nguyễn Nghiêm",
+      keyEvent: "Nguyễn Nghiêm triệu tập đại biểu các phủ huyện về Tân Hội, chính thức lập Đảng bộ tỉnh",
     },
     story: {
-      opening: "Đất võ trời văn — tinh thần thượng võ hòa quyện ý chí cách mạng.",
+      opening: "Núi Ấn sông Trà — đất học, đất cách mạng miền Trung.",
       bullets: [
-        "Hội tập võ và lễ hội đình làng là vỏ bọc cho các cuộc họp bí mật",
-        "6 tháng: Nông hội Đỏ có mặt ở 12 làng xã — kỷ lục tốc độ lan rộng",
-        "Cuối 1930: An Nhơn, Phù Cát, Hoài Ân đều có chi bộ Đảng",
+        "Sau khi bắt liên lạc với Xứ ủy Trung Kỳ, Nguyễn Nghiêm về quê gây dựng tổ chức",
+        "Tháng 3/1930: đại biểu các phủ huyện họp tại Tân Hội, chính thức lập Đảng bộ tỉnh",
+        "Nguyễn Nghiêm trở thành Bí thư đầu tiên của Đảng bộ tỉnh Quảng Ngãi",
       ],
     },
   },
   {
-    id: "sai-gon", name: "Sài Gòn — Gia Định", month: "Tháng 3, 1930", order: 9,
+    id: "binh-dinh", name: "Bình Định", month: "Cuối tháng 3, 1930", order: 36, year: 1930,
+    lon: 108.92, lat: 14.17,
+    image: "https://images.unsplash.com/photo-1559592413-7cec4d0cae2b?w=700&h=380&fit=crop&auto=format",
+    cell: {
+      district: "Thành phố Quy Nhơn",
+      location: "Nhà máy Đèn Quy Nhơn",
+      date: "Cuối tháng 3 năm 1930",
+      founders: ["Lê Xuân Trữ"],
+      members: "Bí thư đầu tiên: Lê Xuân Trữ",
+      keyEvent: "Chi bộ Nhà máy Đèn Quy Nhơn — chi bộ Đảng Cộng sản đầu tiên của tỉnh Bình Định",
+    },
+    story: {
+      opening: "Đất võ trời văn — tinh thần thượng võ hòa quyện ý chí cách mạng.",
+      bullets: [
+        "Cuối tháng 3/1930, chi bộ ra đời ngay trong công nhân Nhà máy Đèn Quy Nhơn",
+        "Lê Xuân Trữ được bầu làm Bí thư chi bộ đầu tiên của tỉnh",
+        "Từ Quy Nhơn, cơ sở Đảng lan về An Nhơn, Phù Cát, Hoài Ân trong năm 1930",
+      ],
+    },
+  },
+  {
+    id: "sai-gon", name: "Sài Gòn — Gia Định", month: "Tháng 3, 1930", order: 49, year: 1930,
     lon: 106.66, lat: 10.78,
     image: "https://images.unsplash.com/photo-1583417319070-4a69db38a482?w=700&h=380&fit=crop&auto=format",
     cell: {
@@ -268,7 +301,28 @@ const PROVINCES: Province[] = [
     },
   },
   {
-    id: "my-tho", name: "Mỹ Tho", month: "Tháng 4, 1930", order: 10,
+    id: "long-an", name: "Long An", month: "6/3/1930", order: 50, year: 1930,
+    lon: 106.17, lat: 10.73,
+    image: "https://images.unsplash.com/photo-1583417319070-4a69db38a482?w=700&h=380&fit=crop&auto=format",
+    cell: {
+      district: "Làng Đức Hòa (tỉnh Chợ Lớn xưa)",
+      location: "Nhà Hương bộ Nguyễn Văn Thỏ",
+      date: "6 tháng 3 năm 1930",
+      founders: ["Võ Văn Tần"],
+      members: "Chi bộ đầu tiên của tỉnh Chợ Lớn",
+      keyEvent: "Võ Văn Tần triệu tập họp bí mật lập chi bộ Đảng làng Đức Hòa — nền móng phong trào cách mạng Long An",
+    },
+    story: {
+      opening: "Vùng đất giáp ranh Sài Gòn — nơi Võ Văn Tần gieo hạt cách mạng đầu tiên.",
+      bullets: [
+        "6/3/1930: Võ Văn Tần họp bí mật tại nhà Hương bộ Nguyễn Văn Thỏ, lập chi bộ Đức Hòa",
+        "Đây là chi bộ Đảng đầu tiên của tỉnh Chợ Lớn (nay thuộc Long An)",
+        "Đức Hòa về sau trở thành một trong những căn cứ cách mạng vững chắc nhất Nam Kỳ",
+      ],
+    },
+  },
+  {
+    id: "my-tho", name: "Mỹ Tho", month: "Tháng 4, 1930", order: 54, year: 1930,
     lon: 106.35, lat: 10.45,
     image: "https://images.unsplash.com/photo-1598300056393-4afd99d9b28f?w=700&h=380&fit=crop&auto=format",
     cell: {
@@ -288,7 +342,1039 @@ const PROVINCES: Province[] = [
       ],
     },
   },
+  {
+    id: "dong-thap", name: "Đồng Tháp — Sa Đéc", month: "Cuối 1929", order: 52, year: 1929,
+    lon: 105.60, lat: 10.57,
+    image: "https://images.unsplash.com/photo-1598300056393-4afd99d9b28f?w=700&h=380&fit=crop&auto=format",
+    cell: {
+      district: "Thị xã Sa Đéc",
+      location: "Vườn nhà ông Đặng Văn Thân",
+      date: "Cuối tháng 11 năm 1929",
+      founders: ["Đặng Văn Thân", "Nguyễn Duy Hanh"],
+      members: "7 hội viên chuyển thành đảng viên, Bí thư: Nguyễn Duy Hanh",
+      keyEvent: "Lưu Kim Phong kết nạp 7 hội viên Thanh niên vào Đảng, lập Chi bộ An Nam Cộng sản Đảng Sa Đéc — tiền thân Đảng bộ Đồng Tháp",
+    },
+    story: {
+      opening: "Bên dòng Sa Giang hiền hòa — hạt giống cách mạng nảy mầm sớm nhất Nam Kỳ.",
+      bullets: [
+        "Cuối tháng 11/1929, cuộc họp bí mật trong vườn nhà ông Đặng Văn Thân kết nạp 7 hội viên",
+        "Nguyễn Duy Hanh làm Bí thư Chi bộ An Nam Cộng sản Đảng đầu tiên của Sa Đéc",
+        "Chi bộ hợp nhất vào Đảng Cộng sản Việt Nam đầu năm 1930, trở thành nền móng Đảng bộ Đồng Tháp",
+      ],
+    },
+  },
+  {
+    id: "an-giang", name: "An Giang", month: "Tháng 4, 1930", order: 53, year: 1930,
+    lon: 105.18, lat: 10.51,
+    image: "https://images.unsplash.com/photo-1506905925346-21bda4d32df4?w=700&h=380&fit=crop&auto=format",
+    cell: {
+      district: "Huyện Chợ Mới",
+      location: "Làng Long Điền",
+      date: "Tháng 4 năm 1930",
+      founders: ["Lưu Kim Phong", "Bùi Trung Phẩm", "Đoàn Thanh Thủy"],
+      members: "3 đảng viên đầu tiên",
+      keyEvent: "Chi bộ Long Điền — chi bộ Đảng Cộng sản đầu tiên của vùng Long Xuyên, Châu Đốc (nay An Giang)",
+    },
+    story: {
+      opening: "Miền biên viễn sông nước — nơi cách mạng vượt sông Tiền, sông Hậu.",
+      bullets: [
+        "Đầu tháng 4/1930, 3 đảng viên họp bí mật tại Long Điền, huyện Chợ Mới",
+        "Lưu Kim Phong — người từng gây dựng cơ sở ở Sa Đéc — tiếp tục vun đắp tổ chức tại đây",
+        "Từ Long Điền, cơ sở Đảng lan rộng khắp vùng Long Xuyên - Châu Đốc trong năm 1930",
+      ],
+    },
+  },
+  {
+    id: "vinh-long", name: "Vĩnh Long", month: "Tháng 3, 1930", order: 57, year: 1930,
+    lon: 105.99, lat: 10.10,
+    image: "https://images.unsplash.com/photo-1548534612-5e618851b7e3?w=700&h=380&fit=crop&auto=format",
+    cell: {
+      district: "Ngã Tư Long Hồ",
+      location: "Chi bộ Ngã Tư Long Hồ",
+      date: "Tháng 3 năm 1930",
+      founders: ["Châu Văn Liêm", "Nguyễn Văn Thiệt"],
+      members: "Bí thư đầu tiên: Nguyễn Văn Thiệt",
+      keyEvent: "Châu Văn Liêm về Vĩnh Long chuyển chi bộ An Nam Cộng sản Đảng thành chi bộ Đảng Cộng sản Việt Nam",
+    },
+    story: {
+      opening: "Đất học Long Hồ — nơi Châu Văn Liêm thắp lại ngọn lửa vừa hợp nhất.",
+      bullets: [
+        "Tháng 3/1930, Châu Văn Liêm được cử về Vĩnh Long chuyển đổi tổ chức",
+        "Chi bộ An Nam Cộng sản Đảng Ngã Tư Long Hồ chính thức thành chi bộ Đảng Cộng sản Việt Nam",
+        "Nguyễn Văn Thiệt làm Bí thư — nền móng đầu tiên của Đảng bộ tỉnh Vĩnh Long",
+      ],
+    },
+  },
+  {
+    id: "can-tho", name: "Cần Thơ", month: "10/11/1929", order: 56, year: 1929,
+    lon: 105.53, lat: 10.11,
+    image: "https://images.unsplash.com/photo-1566417713940-fe7c737a9ef2?w=700&h=380&fit=crop&auto=format",
+    cell: {
+      district: "Cần Thơ",
+      location: "Cơ quan Đặc ủy An Nam Cộng sản Đảng Hậu Giang",
+      date: "Đêm 10 tháng 11 năm 1929",
+      founders: ["Hà Huy Giáp"],
+      members: "Bí thư đầu tiên: Hà Huy Giáp",
+      keyEvent: "Chi bộ An Nam Cộng sản Đảng Cờ Đỏ ra đời trong đêm — tiền thân của Đảng bộ Cần Thơ",
+    },
+    story: {
+      opening: "Tây Đô sông nước — chi bộ ra đời trong một đêm bí mật, trước cả ngày hợp nhất Đảng.",
+      bullets: [
+        "Đêm 10/11/1929, chi bộ An Nam Cộng sản Đảng Cờ Đỏ bí mật thành lập tại Cần Thơ",
+        "Hà Huy Giáp — người sau này giữ nhiều trọng trách của Đảng — làm Bí thư đầu tiên",
+        "Đầu năm 1930, chi bộ hợp nhất vào Đảng Cộng sản Việt Nam, trở thành gốc rễ phong trào Hậu Giang",
+      ],
+    },
+  },
+  {
+    id: "ben-tre", name: "Bến Tre", month: "Tháng 4, 1930", order: 55, year: 1930,
+    lon: 106.47, lat: 10.12,
+    image: "https://images.unsplash.com/photo-1599571234909-29ed5d1321d6?w=700&h=380&fit=crop&auto=format",
+    cell: {
+      district: "Huyện Ba Tri",
+      location: "Xã Tân Xuân",
+      date: "Tháng 4 năm 1930",
+      founders: ["Trần Văn An"],
+      members: "11 đảng viên đầu tiên",
+      keyEvent: "Chi bộ Tân Xuân — chi bộ Đảng Cộng sản đầu tiên của tỉnh Bến Tre, do Trần Văn An làm Bí thư",
+    },
+    story: {
+      opening: "Xứ dừa ba dải cù lao — nơi 11 đảng viên đầu tiên nhóm lửa giữa vườn dừa.",
+      bullets: [
+        "Tháng 4/1930, 11 đồng chí họp bí mật tại xã Tân Xuân, huyện Ba Tri",
+        "Trần Văn An được bầu làm Bí thư chi bộ đầu tiên của tỉnh Bến Tre",
+        "Từ Tân Xuân, phong trào Nông hội Đỏ lan khắp các cù lao Bảo, Minh, An Hóa",
+      ],
+    },
+  },
+  {
+    id: "bac-giang", name: "Bắc Giang", month: "Tháng 8, 1929", order: 12, year: 1929,
+    lon: 106.479, lat: 21.359,
+    image: "https://images.unsplash.com/photo-1528360983277-13d401cdc186?w=700&h=380&fit=crop&auto=format",
+    cell: {
+      district: "Phối hợp Bắc Ninh - Bắc Giang",
+      location: "Núi Hồng Vân (núi Lim), Tiên Du",
+      date: "4 tháng 8 năm 1929",
+      founders: ["Ngô Gia Tự"],
+      members: "20 hội viên Thanh niên chuyển Đảng",
+      keyEvent: "Đảng bộ Đông Dương Cộng sản Đảng Bắc Ninh - Bắc Giang ra đời — chi bộ chung đầu tiên của hai tỉnh",
+    },
+    story: {
+      opening: "Miền trung du Kinh Bắc — nơi Ngô Gia Tự trực tiếp gieo những hạt giống đầu tiên.",
+      bullets: [
+        "Đầu tháng 7/1929, Ngô Gia Tự cử người lập chi bộ nhỏ chung cho Bắc Ninh và Bắc Giang",
+        "4/8/1929: hơn 20 hội viên Thanh niên họp tại núi Lim, chuyển thành Đông Dương Cộng sản Đảng",
+        "Hai tỉnh sinh hoạt chung một Đảng bộ suốt nhiều năm trước khi tách riêng",
+      ],
+    },
+  },
+  {
+    id: "bac-kan", name: "Bắc Kạn", month: "22/9/1943", order: 5, year: 1943,
+    lon: 105.825, lat: 22.264,
+    image: "https://images.unsplash.com/photo-1559181567-c3190100191e?w=700&h=380&fit=crop&auto=format",
+    cell: {
+      district: "Châu Ngân Sơn",
+      location: "Bản Duồm, xã Thượng Ân",
+      date: "22 tháng 9 năm 1943",
+      founders: ["Dương Mạc Hiếu"],
+      members: "3 đảng viên — Chi bộ Chí Kiên",
+      keyEvent: "Chi bộ Chí Kiên ra đời theo chủ trương \"Nam tiến\" của Võ Nguyên Giáp — chi bộ Đảng đầu tiên của Bắc Kạn",
+    },
+    story: {
+      opening: "Miền núi đá Ngân Sơn — 13 năm sau ngày Đảng ra đời, ngọn lửa mới tới được nơi đây.",
+      bullets: [
+        "Thực hiện chủ trương \"Nam tiến\" của đồng chí Văn (Võ Nguyên Giáp), cán bộ về mở đường liên lạc Cao Bằng - Bắc Kạn",
+        "22/9/1943: 3 đảng viên họp tại bản Duồm, lập Chi bộ Chí Kiên, bầu Dương Mạc Hiếu làm Bí thư",
+        "Chi bộ mở đường liên lạc từ Cao Bằng qua Ngân Sơn, Chợ Rã tiến về miền xuôi, chuẩn bị cho Tổng khởi nghĩa 1945",
+      ],
+    },
+  },
+  {
+    id: "bac-ninh", name: "Bắc Ninh", month: "4/8/1929", order: 15, year: 1929,
+    lon: 106.108, lat: 21.108,
+    image: "https://images.unsplash.com/photo-1506905925346-21bda4d32df4?w=700&h=380&fit=crop&auto=format",
+    cell: {
+      district: "Huyện Tiên Du",
+      location: "Núi Hồng Vân (núi Lim)",
+      date: "4 tháng 8 năm 1929",
+      founders: ["Ngô Gia Tự"],
+      members: "Hơn 20 hội viên Thanh niên",
+      keyEvent: "Đảng bộ Đông Dương Cộng sản Đảng Bắc Ninh - Bắc Giang thành lập tại núi Lim",
+    },
+    story: {
+      opening: "Đất quan họ ngàn năm văn hiến — nơi tổ chức Thanh niên chuyển mình thành chi bộ Cộng sản.",
+      bullets: [
+        "Ngô Gia Tự trực tiếp vận động hội viên Việt Nam Cách mạng Thanh niên chuyển hướng",
+        "4/8/1929: hội nghị núi Lim, huyện Tiên Du, lập Đảng bộ Bắc Ninh - Bắc Giang",
+        "Sau khi Đảng Cộng sản Việt Nam thống nhất (2/1930), Đảng bộ đổi tên theo tổ chức mới",
+      ],
+    },
+  },
+  {
+    id: "cao-bang", name: "Cao Bằng", month: "1/4/1930", order: 2, year: 1930,
+    lon: 106.087, lat: 22.745,
+    image: "https://images.unsplash.com/photo-1558618666-fcd25c85cd64?w=700&h=380&fit=crop&auto=format",
+    cell: {
+      district: "Huyện Hòa An",
+      location: "Khe suối Nặm Lìn, thôn Hào Lịch, xã Hoàng Tung",
+      date: "1 tháng 4 năm 1930",
+      founders: ["Hoàng Văn Nọn", "Lê Đoàn Chu", "Nông Văn Đô"],
+      members: "3 đảng viên đầu tiên",
+      keyEvent: "Chi bộ Nặm Lìn — chi bộ Đảng Cộng sản đầu tiên của Cao Bằng, do Hoàng Văn Nọn làm Bí thư",
+    },
+    story: {
+      opening: "Miền biên cương địa đầu Tổ quốc — nơi dòng suối Nặm Lìn chứng kiến buổi lễ kết nạp bí mật.",
+      bullets: [
+        "Hoàng Văn Nọn từ chi bộ hải ngoại Long Châu (Trung Quốc) trở về gây dựng cơ sở",
+        "1/4/1930: kết nạp Lê Đoàn Chu và Nông Văn Đô, lập chi bộ bên khe suối Nặm Lìn",
+        "Chỉ trong năm 1930, cơ sở Đảng lan thêm tới Xuân Phách, mỏ thiếc Tĩnh Túc",
+      ],
+    },
+  },
+  {
+    id: "lai-chau", name: "Lai Châu", month: "10/10/1949", order: 4, year: 1949,
+    lon: 103.184, lat: 22.318,
+    image: "https://images.unsplash.com/photo-1599571234909-29ed5d1321d6?w=700&h=380&fit=crop&auto=format",
+    cell: {
+      district: "Tỉnh Lai Châu",
+      location: "Ban Cán sự Đảng Lai Châu",
+      date: "10 tháng 10 năm 1949",
+      founders: ["Nguyễn Bá Lạc (Trần Quốc Mạnh)"],
+      members: "Ban Cán sự Đảng đầu tiên",
+      keyEvent: "Nghị quyết Liên khu ủy 10 thành lập Ban Cán sự Lai Châu — mốc muộn nhất giữa núi rừng Tây Bắc",
+    },
+    story: {
+      opening: "Miền Tây Bắc xa xôi — gần 20 năm sau ngày Đảng ra đời, tổ chức mới đặt chân tới.",
+      bullets: [
+        "Chiến tranh chống Pháp đã bước sang năm thứ tư khi Lai Châu mới có tổ chức Đảng đầu tiên",
+        "10/10/1949: Liên khu ủy 10 ra nghị quyết thành lập Ban Cán sự Đảng Lai Châu",
+        "Từ đây, phong trào cách mạng mới thực sự bén rễ trong đồng bào các dân tộc Tây Bắc",
+      ],
+    },
+  },
+  {
+    id: "lang-son", name: "Lạng Sơn", month: "Giữa 1933", order: 7, year: 1933,
+    lon: 106.619, lat: 21.84,
+    image: "https://images.unsplash.com/photo-1566417713940-fe7c737a9ef2?w=700&h=380&fit=crop&auto=format",
+    cell: {
+      district: "Huyện Cao Lộc",
+      location: "Thôn Thụy Hùng",
+      date: "Giữa năm 1933 (15/6/1933)",
+      founders: ["Hoàng Văn Thụ", "Đoàn Viết Thọ"],
+      members: "5 đảng viên",
+      keyEvent: "Chi bộ Thụy Hùng — chi bộ Đảng đầu tiên của Lạng Sơn, do Hoàng Văn Thụ trực tiếp gây dựng",
+    },
+    story: {
+      opening: "Xứ Lạng biên ải — nơi Hoàng Văn Thụ trở về quê hương nhóm lên đốm lửa đầu tiên.",
+      bullets: [
+        "Hoàng Văn Thụ cùng Đoàn Viết Thọ bí mật vận động 5 đồng chí ở Thụy Hùng, Cao Lộc",
+        "Chi bộ ra đời giữa năm 1933 — hơn 3 năm sau ngày thành lập Đảng",
+        "Từ hạt nhân này, chi bộ Bắc Sơn (1936) sau đó trực tiếp lãnh đạo cuộc Khởi nghĩa Bắc Sơn 1940",
+      ],
+    },
+  },
+  {
+    id: "lao-cai", name: "Lào Cai", month: "9/1946", order: 3, year: 1946,
+    lon: 104.11, lat: 22.367,
+    image: "https://images.unsplash.com/photo-1548534612-5e618851b7e3?w=700&h=380&fit=crop&auto=format",
+    cell: {
+      district: "Tỉnh Lào Cai",
+      location: "Ban Cán sự Đảng tỉnh",
+      date: "Đầu tháng 9 năm 1946",
+      founders: ["Ngô Minh Loan", "Lê Thanh", "Đào Đình Bảng"],
+      members: "3 cán bộ đầu tiên",
+      keyEvent: "Ban Cán sự Đảng tỉnh Lào Cai thành lập — hơn 16 năm sau ngày Đảng ra đời, tổ chức mới tới vùng biên viễn Tây Bắc",
+    },
+    story: {
+      opening: "Cửa ngõ biên giới phía Bắc — Đảng chỉ thực sự bén rễ sau Cách mạng Tháng Tám.",
+      bullets: [
+        "Tháng 9/1946: Ban Cán sự Đảng tỉnh Lào Cai ra đời, do Ngô Minh Loan phụ trách",
+        "Tháng 1/1947, Ban Cán sự chuyển thành Tỉnh ủy lâm thời",
+        "5/3/1947: Đại hội Đảng bộ tỉnh chính thức bầu Ban Chấp hành, Lê Thanh làm Bí thư",
+      ],
+    },
+  },
+  {
+    id: "tuyen-quang", name: "Tuyên Quang", month: "20/3/1940", order: 6, year: 1940,
+    lon: 105.266, lat: 22.114,
+    image: "https://images.unsplash.com/photo-1559592413-7cec4d0cae2b?w=700&h=380&fit=crop&auto=format",
+    cell: {
+      district: "Thành phố Tuyên Quang",
+      location: "Nhà đồng chí Cả Kiến",
+      date: "20 tháng 3 năm 1940",
+      founders: ["Vũ Mùi"],
+      members: "7 đảng viên — Chi bộ Mỏ Than",
+      keyEvent: "Chi bộ Mỏ Than — chi bộ Đảng Cộng sản đầu tiên của Tuyên Quang",
+    },
+    story: {
+      opening: "Thủ đô kháng chiến tương lai — nơi ngọn lửa cách mạng nhóm lên từ một chi bộ thợ mỏ.",
+      bullets: [
+        "20/3/1940: 7 đồng chí họp tại nhà Cả Kiến, lập Chi bộ Mỏ Than, bầu Vũ Mùi làm Bí thư",
+        "28/1/1941: lá cờ búa liềm được cắm trên núi Dùm",
+        "Giữa 1941: Ban Cán sự Đảng tỉnh Tuyên Quang chính thức thành lập",
+      ],
+    },
+  },
+  {
+    id: "thai-nguyen", name: "Thái Nguyên", month: "Cuối 1936", order: 10, year: 1936,
+    lon: 105.821, lat: 21.691,
+    image: "https://images.unsplash.com/photo-1583417319070-4a69db38a482?w=700&h=380&fit=crop&auto=format",
+    cell: {
+      district: "Huyện Đại Từ",
+      location: "Xóm Lau Sau, xã La Bằng",
+      date: "Cuối năm 1936",
+      founders: ["Đặng Tùng"],
+      members: "4 đảng viên",
+      keyEvent: "Cơ sở Đảng Cộng sản đầu tiên của Thái Nguyên, do Đặng Tùng gây dựng theo chỉ thị Trung ương",
+    },
+    story: {
+      opening: "Chiến khu Việt Bắc tương lai — nơi cơ sở Đảng đầu tiên nhóm lên giữa núi rừng Đại Từ.",
+      bullets: [
+        "Theo nghị quyết Trung ương 7/1936, Đặng Tùng từ chi bộ hải ngoại Long Châu trở về gây dựng cơ sở",
+        "Cuối 1936: kết nạp 4 đồng chí tại xóm Lau Sau, xã La Bằng, huyện Đại Từ",
+        "Di tích nơi thành lập nay được tôn tạo thành địa chỉ đỏ giáo dục truyền thống",
+      ],
+    },
+  },
+  {
+    id: "ha-nam", name: "Hà Nam", month: "Cuối 1929", order: 22, year: 1929,
+    lon: 105.965, lat: 20.542,
+    image: "https://images.unsplash.com/photo-1598300056393-4afd99d9b28f?w=700&h=380&fit=crop&auto=format",
+    cell: {
+      district: "Huyện Duy Tiên",
+      location: "Các chi bộ Duy Tiên",
+      date: "Cuối năm 1929",
+      founders: ["Lê Công Thanh"],
+      members: "9 chi bộ, hơn 30 đảng viên (đến 9/1930)",
+      keyEvent: "Lê Công Thanh chuyển các chi bộ Thanh niên thành chi bộ Cộng sản, lập Tỉnh ủy lâm thời tháng 9/1930",
+    },
+    story: {
+      opening: "Đồng chiêm trũng ven sông Châu — phong trào Đảng lan nhanh bậc nhất vùng đồng bằng Bắc Bộ.",
+      bullets: [
+        "Từ tháng 10/1929, Lê Công Thanh chuyển hóa các chi bộ Thanh niên ở Ngọc Lũ, Bình Trung, Lũng Xuyên",
+        "Chưa đầy một năm, Hà Nam đã có 9 chi bộ với hơn 30 đảng viên",
+        "Tháng 9/1930: Tỉnh ủy lâm thời Hà Nam chính thức thành lập, Lê Công Thanh làm Bí thư",
+      ],
+    },
+  },
+  {
+    id: "yen-bai", name: "Yên Bái", month: "7/5/1945", order: 8, year: 1945,
+    lon: 104.566, lat: 21.779,
+    image: "https://images.unsplash.com/photo-1528360983277-13d401cdc186?w=700&h=380&fit=crop&auto=format",
+    cell: {
+      district: "Thị xã Yên Bái",
+      location: "Thị xã Yên Bái",
+      date: "7 tháng 5 năm 1945",
+      founders: ["Mai Văn Ty"],
+      members: "3 đảng viên",
+      keyEvent: "Chi bộ Đảng đầu tiên của Yên Bái ra đời chỉ vài tháng trước Cách mạng Tháng Tám",
+    },
+    story: {
+      opening: "Cửa ngõ Tây Bắc bên sông Hồng — ngọn lửa tới muộn nhưng kịp thời trước giờ khởi nghĩa.",
+      bullets: [
+        "7/5/1945: 3 đảng viên lập chi bộ đầu tiên tại thị xã Yên Bái, Mai Văn Ty làm Bí thư",
+        "Chi bộ ra đời giữa lúc phong trào kháng Nhật cứu nước dâng cao khắp cả nước",
+        "Chưa đầy 4 tháng sau, Yên Bái cùng cả nước bước vào Tổng khởi nghĩa Tháng Tám 1945",
+      ],
+    },
+  },
+  {
+    id: "phu-yen", name: "Phú Yên", month: "5/10/1930", order: 38, year: 1930,
+    lon: 109.053, lat: 13.165,
+    image: "https://images.unsplash.com/photo-1559181567-c3190100191e?w=700&h=380&fit=crop&auto=format",
+    cell: {
+      district: "Huyện Đồng Xuân",
+      location: "Xóm Đồng Bé, thôn Phước Long",
+      date: "5 tháng 10 năm 1930",
+      founders: ["Phan Lưu Thanh"],
+      members: "9 đồng chí",
+      keyEvent: "Chi bộ đầu tiên của Phú Yên — di tích quốc gia từ 1997",
+    },
+    story: {
+      opening: "Xứ Nẫu miền Trung — chi bộ đầu tiên nhóm lên giữa xóm núi Đồng Xuân.",
+      bullets: [
+        "5/10/1930: 9 đồng chí họp bí mật tại xóm Đồng Bé, bầu Phan Lưu Thanh làm Bí thư",
+        "Tháng 1/1931: Tỉnh ủy lâm thời Phú Yên chính thức thành lập, vẫn do Phan Lưu Thanh đứng đầu",
+        "Di tích chi bộ được công nhận Di tích lịch sử quốc gia ngày 18/6/1997",
+      ],
+    },
+  },
+  {
+    id: "ninh-thuan", name: "Ninh Thuận", month: "6/1945", order: 44, year: 1945,
+    lon: 108.867, lat: 11.706,
+    image: "https://images.unsplash.com/photo-1506905925346-21bda4d32df4?w=700&h=380&fit=crop&auto=format",
+    cell: {
+      district: "Tỉnh Ninh Thuận",
+      location: "Tỉnh ủy lâm thời",
+      date: "Tháng 6 năm 1945",
+      founders: ["Lê Tự Nhiên", "Lê Hàn", "Trần Thi"],
+      members: "3 đồng chí",
+      keyEvent: "Tỉnh ủy lâm thời Ninh Thuận thành lập, Lê Tự Nhiên làm Bí thư — mốc tổ chức Đảng sớm nhất được xác nhận rõ ràng",
+    },
+    story: {
+      opening: "Miền nắng gió Phan Rang — dù có mầm mống từ 1930, tổ chức Đảng chỉ thực sự định hình vào năm 1945.",
+      bullets: [
+        "Tháng 4/1930, một số chi bộ Tân Việt tại đây được cho là đã chuyển hóa thành cơ sở Cộng sản, nhưng không còn tư liệu cụ thể",
+        "Tháng 6/1945: Tỉnh ủy lâm thời chính thức thành lập với 3 đồng chí",
+        "Lê Tự Nhiên trở thành Bí thư đầu tiên được ghi nhận rõ ràng trong lịch sử Đảng bộ tỉnh",
+      ],
+    },
+  },
+  {
+    id: "binh-thuan", name: "Bình Thuận", month: "Cuối 1930", order: 47, year: 1930,
+    lon: 108.044, lat: 11.12,
+    image: "https://images.unsplash.com/photo-1558618666-fcd25c85cd64?w=700&h=380&fit=crop&auto=format",
+    cell: {
+      district: "Làng Tam Tân",
+      location: "Dốc Ông Bằng",
+      date: "Cuối năm 1930",
+      founders: ["Ngô Đức Tốn"],
+      members: "Chi bộ Tam Tân",
+      keyEvent: "Chi bộ Tam Tân — chi bộ Đảng Cộng sản đầu tiên của Bình Thuận",
+    },
+    story: {
+      opening: "Dải cát trắng La Gi — ngọn lửa cách mạng nhóm lên bên dốc Ông Bằng.",
+      bullets: [
+        "Cuối năm 1930, Ngô Đức Tốn được cử về gây dựng cơ sở tại làng Tam Tân",
+        "Chi bộ Tam Tân ra đời tại Dốc Ông Bằng, nay thuộc thị xã La Gi",
+        "Đây là hạt nhân đầu tiên của phong trào cách mạng Bình Thuận trước Tổng khởi nghĩa",
+      ],
+    },
+  },
+  {
+    id: "khanh-hoa", name: "Khánh Hòa", month: "24/2/1930", order: 40, year: 1930,
+    lon: 109.023, lat: 12.334,
+    image: "https://images.unsplash.com/photo-1599571234909-29ed5d1321d6?w=700&h=380&fit=crop&auto=format",
+    cell: {
+      district: "Thị xã Nha Trang",
+      location: "Trường Pháp - Việt Nha Trang",
+      date: "24 tháng 2 năm 1930",
+      founders: ["Hà Huy Tập", "Trần Hữu Duyệt"],
+      members: "Tỉnh ủy lâm thời 5 người",
+      keyEvent: "Đảng bộ tỉnh Khánh Hòa thành lập ngay từ đầu — chỉ 21 ngày sau ngày Đảng ra đời",
+    },
+    story: {
+      opening: "Xứ Trầm Hương ven biển — nơi thầy giáo Hà Huy Tập gieo mầm cách mạng trong học trò.",
+      bullets: [
+        "Thầy giáo Hà Huy Tập cùng học trò gây dựng cơ sở tại Nha Trang và Ninh Hòa",
+        "24/2/1930: Đảng bộ tỉnh Khánh Hòa thành lập, Trần Hữu Duyệt làm Bí thư lâm thời",
+        "Khánh Hòa là một trong số ít tỉnh miền Trung có Đảng bộ ngay trong tháng đầu sau khi Đảng ra đời",
+      ],
+    },
+  },
+  {
+    id: "da-nang", name: "Đà Nẵng", month: "28/3/1930", order: 32, year: 1930,
+    lon: 108.057, lat: 16.069,
+    image: "https://images.unsplash.com/photo-1566417713940-fe7c737a9ef2?w=700&h=380&fit=crop&auto=format",
+    cell: {
+      district: "Thành phố Đà Nẵng",
+      location: "Chi bộ Đà Nẵng (trong Đảng bộ Quảng Nam)",
+      date: "28 tháng 3 năm 1930",
+      founders: ["Nguyễn Sơn Trà"],
+      members: "5 đảng viên",
+      keyEvent: "Chi bộ Đà Nẵng ra đời cùng ngày với Đảng bộ Quảng Nam — tiền thân là chi bộ Thanh niên từ 1927",
+    },
+    story: {
+      opening: "Thành phố bên sông Hàn — từ chi bộ Thanh niên 1927 tới chi bộ Cộng sản 1930.",
+      bullets: [
+        "Chi bộ Việt Nam Cách mạng Thanh niên tại Đà Nẵng đã hoạt động từ tháng 9/1927",
+        "28/3/1930: cùng ngày Đảng bộ Quảng Nam ra đời, Đà Nẵng có thêm chi bộ mới 5 người do Nguyễn Sơn Trà làm Bí thư",
+        "Cuối 1930, toàn Quảng Nam - Đà Nẵng có khoảng 80 đảng viên",
+      ],
+    },
+  },
+  {
+    id: "kon-tum", name: "Kon Tum", month: "25/9/1930", order: 35, year: 1930,
+    lon: 107.876, lat: 14.648,
+    image: "https://images.unsplash.com/photo-1548534612-5e618851b7e3?w=700&h=380&fit=crop&auto=format",
+    cell: {
+      district: "Thị xã Kon Tum",
+      location: "Nhà lao Kon Tum",
+      date: "25 tháng 9 năm 1930",
+      founders: ["Ngô Đức Đệ"],
+      members: "4 đảng viên, sau tăng lên 14",
+      keyEvent: "Chi bộ binh Nhà lao Kon Tum — hình thành ngay trong nhà tù thực dân, do tù chính trị tổ chức",
+    },
+    story: {
+      opening: "Cao nguyên đại ngàn — chi bộ Cộng sản đầu tiên ra đời sau song sắt nhà lao.",
+      bullets: [
+        "Ngô Đức Đệ, một tù chính trị, bí mật kết nạp Huỳnh Đăng Thơ ngày 10/9/1930",
+        "25/9/1930: chi bộ chính thức thành lập trong Nhà lao Kon Tum, nhanh chóng phát triển lên 14 đảng viên",
+        "Tháng 7/1931, ba cán bộ chủ chốt bị đày lên Nhà đày Buôn Ma Thuột, nhưng tinh thần chi bộ vẫn được giữ vững",
+      ],
+    },
+  },
+  {
+    id: "gia-lai", name: "Gia Lai", month: "1/10/1945", order: 37, year: 1945,
+    lon: 108.239, lat: 13.798,
+    image: "https://images.unsplash.com/photo-1559592413-7cec4d0cae2b?w=700&h=380&fit=crop&auto=format",
+    cell: {
+      district: "Thị xã Pleiku",
+      location: "Trường Tiểu học Việt - Pháp",
+      date: "1 tháng 10 năm 1945",
+      founders: ["Nguyễn Dương"],
+      members: "9 đảng viên",
+      keyEvent: "Chi bộ đầu tiên của Gia Lai — ra đời sau Cách mạng Tháng Tám, khi vùng cao nguyên lần đầu có tổ chức Đảng",
+    },
+    story: {
+      opening: "Phố núi Pleiku — 15 năm rưỡi sau ngày Đảng ra đời, ngọn lửa mới thắp lên giữa cao nguyên.",
+      bullets: [
+        "1/10/1945: chi bộ đầu tiên thành lập tại trường Tiểu học Việt - Pháp, Pleiku, do Nguyễn Dương làm Bí thư",
+        "10/12/1945: Ban Chấp hành lâm thời Đảng bộ tỉnh (\"Đảng bộ Tây Sơn\") ra đời, Phan Thêm làm Bí thư",
+        "Chỉ trong hai tháng, Gia Lai từ chỗ chưa có tổ chức Đảng đã phát triển lên 24 đảng viên",
+      ],
+    },
+  },
+  {
+    id: "dak-lak", name: "Đắk Lắk", month: "23/11/1940", order: 39, year: 1940,
+    lon: 108.205, lat: 12.826,
+    image: "https://images.unsplash.com/photo-1583417319070-4a69db38a482?w=700&h=380&fit=crop&auto=format",
+    cell: {
+      district: "Thị xã Buôn Ma Thuột",
+      location: "Nhà đày Buôn Ma Thuột",
+      date: "23 tháng 11 năm 1940",
+      founders: ["Trần Hữu Dực"],
+      members: "10 chiến sĩ cộng sản",
+      keyEvent: "Chi bộ hình thành từ những người tù chính trị bị đày lên từ 1931 — trực tiếp chuẩn bị cho khởi nghĩa 1945",
+    },
+    story: {
+      opening: "Thủ phủ cao nguyên đất đỏ — chi bộ ra đời sau song sắt Nhà đày khét tiếng.",
+      bullets: [
+        "Từ 1931, hàng chục chiến sĩ cộng sản bị thực dân Pháp đày lên Nhà đày Buôn Ma Thuột",
+        "23/11/1940: 10 chiến sĩ trong tù thành lập chi bộ, Trần Hữu Dực làm Bí thư",
+        "Chi bộ trực tiếp chuẩn bị lực lượng cho cuộc khởi nghĩa giành chính quyền năm 1945 tại Đắk Lắk",
+      ],
+    },
+  },
+  {
+    id: "dak-nong", name: "Đắk Nông", month: "25/12/2003", order: 41, year: 2004,
+    lon: 107.687, lat: 12.23,
+    image: "https://images.unsplash.com/photo-1598300056393-4afd99d9b28f?w=700&h=380&fit=crop&auto=format",
+    cell: {
+      district: "Tỉnh Đắk Nông",
+      location: "Đảng bộ tỉnh lâm thời",
+      date: "25 tháng 12 năm 2003",
+      founders: ["Phan Tuấn Pha"],
+      members: "Ban Chấp hành lâm thời 44 đồng chí",
+      keyEvent: "Đắk Nông tách ra từ Đắk Lắk năm 2004 — trước đó, vùng đất này sinh hoạt chung lịch sử Đảng với Đắk Lắk",
+    },
+    story: {
+      opening: "Vùng đất mới tách tỉnh — lịch sử Đảng nơi đây từng gắn liền với Đắk Lắk suốt hơn 70 năm.",
+      bullets: [
+        "Trước 2004, địa bàn Đắk Nông là một phần của tỉnh Đắk Lắk, chưa có tổ chức Đảng riêng",
+        "25/12/2003: Quốc hội quyết định chia tách tỉnh; Đảng bộ tỉnh Đắk Nông lâm thời ra đời với 44 đồng chí",
+        "Phan Tuấn Pha trở thành Bí thư Tỉnh ủy lâm thời đầu tiên của Đắk Nông",
+      ],
+    },
+  },
+  {
+    id: "lam-dong", name: "Lâm Đồng", month: "4/1930", order: 43, year: 1930,
+    lon: 108.095, lat: 11.753,
+    image: "https://images.unsplash.com/photo-1528360983277-13d401cdc186?w=700&h=380&fit=crop&auto=format",
+    cell: {
+      district: "Thành phố Đà Lạt",
+      location: "Khách sạn Palace, Đà Lạt",
+      date: "Tháng 4 năm 1930",
+      founders: ["Trần Diệm"],
+      members: "3 đảng viên",
+      keyEvent: "Chi bộ Cộng sản đầu tiên của Lâm Viên (nay Lâm Đồng) — chuyển hóa từ chi bộ Tân Việt",
+    },
+    story: {
+      opening: "Cao nguyên sương mù Đà Lạt — chi bộ ra đời ngay trong lòng khu nghỉ dưỡng của người Pháp.",
+      bullets: [
+        "Đầu 1929, Trần Hữu Duyệt lập chi bộ Tân Việt tại \"dãy nhà thiếc\" giữa lòng Đà Lạt",
+        "Tháng 4/1930: Trần Diệm triệu tập hội nghị giải thể chi bộ Tân Việt, lập chi bộ Cộng sản với 3 đảng viên",
+        "Đây là chi bộ đầu tiên của vùng Lâm Viên — tiền thân địa bàn Lâm Đồng ngày nay",
+      ],
+    },
+  },
+  {
+    id: "quang-tri", name: "Quảng Trị", month: "11/1929", order: 30, year: 1929,
+    lon: 106.929, lat: 16.748,
+    image: "https://images.unsplash.com/photo-1559181567-c3190100191e?w=700&h=380&fit=crop&auto=format",
+    cell: {
+      district: "Huyện Triệu Phong",
+      location: "Đình làng An Tiêm",
+      date: "Giữa tháng 11 năm 1929",
+      founders: ["Đoàn Bá Thừa"],
+      members: "3 đảng viên",
+      keyEvent: "Chi bộ An Tiêm — chi bộ Cộng sản đầu tiên của Quảng Trị, tại quê hương Tổng Bí thư Lê Duẩn",
+    },
+    story: {
+      opening: "Đất lửa Triệu Phong — quê hương Tổng Bí thư Lê Duẩn, nơi chi bộ đầu tiên nhóm lên trước cả ngày Đảng thống nhất.",
+      bullets: [
+        "Giữa tháng 11/1929, Đoàn Bá Thừa lập chi bộ tại đình làng An Tiêm, huyện Triệu Phong",
+        "Đầu 1930, thêm chi bộ Tường Vân và Tân Tường ra đời, mở rộng cơ sở Đảng",
+        "21/4/1930: Ban Chấp hành lâm thời Đảng bộ tỉnh Quảng Trị chính thức thành lập",
+      ],
+    },
+  },
+  {
+    id: "hai-duong", name: "Hải Dương", month: "3/1930", order: 18, year: 1930,
+    lon: 106.36, lat: 20.93,
+    image: "https://images.unsplash.com/photo-1506905925346-21bda4d32df4?w=700&h=380&fit=crop&auto=format",
+    cell: {
+      district: "Huyện Chí Linh",
+      location: "Chi bộ Đọ Xá, xã Hoàng Tân",
+      date: "Đầu tháng 3 năm 1930",
+      founders: ["Trần Cung", "Nguyễn Văn Lừu"],
+      members: "3 đảng viên",
+      keyEvent: "Chi bộ Đọ Xá — chi bộ Cộng sản đầu tiên trên đất Hải Dương, do Trần Cung gây dựng",
+    },
+    story: {
+      opening: "Xứ Đông văn hiến — chi bộ đầu tiên nhóm lên bên vùng đất Chí Linh.",
+      bullets: [
+        "Đầu tháng 3/1930, Trần Cung về Chí Linh gây dựng cơ sở",
+        "Chi bộ Đọ Xá ra đời với 3 đảng viên, Nguyễn Văn Lừu làm Bí thư",
+        "Đảng bộ tỉnh Hải Dương chính thức thành lập ngày 10/6/1940",
+      ],
+    },
+  },
+  {
+    id: "nam-dinh", name: "Nam Định", month: "19/6/1929", order: 24, year: 1929,
+    lon: 106.207, lat: 20.265,
+    image: "https://images.unsplash.com/photo-1558618666-fcd25c85cd64?w=700&h=380&fit=crop&auto=format",
+    cell: {
+      district: "Thành phố Nam Định",
+      location: "Vùng công nhân dệt Nam Định",
+      date: "19 tháng 6 năm 1929",
+      founders: ["Nguyễn Hội", "Nguyễn Văn Ngọ", "Lê Ngọc Rư"],
+      members: "Ban Tỉnh ủy lâm thời",
+      keyEvent: "Chỉ 2 ngày sau khi Đông Dương Cộng sản Đảng thành lập, Nam Định đã có Ban Tỉnh ủy lâm thời riêng",
+    },
+    story: {
+      opening: "Thành phố Dệt — nơi tiếng thoi đưa của công nhân trở thành nhịp trống cách mạng.",
+      bullets: [
+        "Phong trào công nhân dệt Nam Định phát triển mạnh khiến tổ chức Thanh niên không còn đủ sức lãnh đạo",
+        "19/6/1929: Ban Tỉnh ủy lâm thời Đông Dương Cộng sản Đảng Nam Định ra đời, Nguyễn Hội làm Bí thư",
+        "Đây là một trong những tổ chức tỉnh ủy sớm nhất cả nước",
+      ],
+    },
+  },
+  {
+    id: "ninh-binh", name: "Ninh Bình", month: "24/6/1929", order: 25, year: 1929,
+    lon: 105.9, lat: 20.222,
+    image: "https://images.unsplash.com/photo-1599571234909-29ed5d1321d6?w=700&h=380&fit=crop&auto=format",
+    cell: {
+      district: "Huyện Nho Quan",
+      location: "Chi bộ Lũ Phong",
+      date: "24 tháng 6 năm 1929",
+      founders: ["Nguyễn Văn Hoan", "Lương Văn Thăng"],
+      members: "Chi bộ Đông Dương Cộng sản Đảng đầu tiên",
+      keyEvent: "Chi bộ Lũ Phong chuyển hóa từ chi bộ Thanh niên (1927) — mở đầu mạng lưới Đảng ở Ninh Bình",
+    },
+    story: {
+      opening: "Cố đô Hoa Lư — từ chi bộ Thanh niên tới chi bộ Cộng sản chỉ trong hai năm.",
+      bullets: [
+        "Chi bộ Việt Nam Cách mạng Thanh niên do Lương Văn Thăng lập từ giữa 1927",
+        "24/6/1929: chi bộ Lũ Phong chuyển thành chi bộ Đông Dương Cộng sản Đảng đầu tiên của tỉnh",
+        "Tháng 10/1929: Tỉnh ủy lâm thời thành lập, Nguyễn Văn Hoan làm Bí thư",
+      ],
+    },
+  },
+  {
+    id: "thai-binh", name: "Thái Bình", month: "6/1929", order: 23, year: 1929,
+    lon: 106.387, lat: 20.507,
+    image: "https://images.unsplash.com/photo-1566417713940-fe7c737a9ef2?w=700&h=380&fit=crop&auto=format",
+    cell: {
+      district: "Thành phố Thái Bình",
+      location: "Phố Lê Lợi (phố Duypíchkê xưa)",
+      date: "Cuối tháng 6 năm 1929",
+      founders: ["Tống Văn Phổ"],
+      members: "6 chi bộ (7/1929)",
+      keyEvent: "Ban Tỉnh ủy Đông Dương Cộng sản Đảng Thái Bình ra đời, nhanh chóng lập thêm 6 chi bộ trong một tháng",
+    },
+    story: {
+      opening: "Quê lúa đồng bằng — chỉ một tháng, Đảng đã có mặt ở khắp các phủ huyện.",
+      bullets: [
+        "Cuối tháng 6/1929: Ban Tỉnh ủy thành lập, Tống Văn Phổ làm Bí thư",
+        "Tháng 7/1929: thêm 6 chi bộ ra đời tại Thư Trì, Tiên Hưng, Kiến Xương, Tiền Hải",
+        "Thái Bình trở thành một trong những tỉnh có mạng lưới Đảng dày đặc nhất miền Bắc ngay từ 1929",
+      ],
+    },
+  },
+  {
+    id: "vinh-phuc", name: "Vĩnh Phúc", month: "1938", order: 11, year: 1938,
+    lon: 105.557, lat: 21.362,
+    image: "https://images.unsplash.com/photo-1548534612-5e618851b7e3?w=700&h=380&fit=crop&auto=format",
+    cell: {
+      district: "Huyện Vĩnh Tường",
+      location: "Làng Vũ Di",
+      date: "Cuối tháng 8 năm 1938",
+      founders: ["Hoàng Văn Thụ"],
+      members: "Chi bộ Vĩnh Yên",
+      keyEvent: "Hoàng Văn Thụ, thay mặt Xứ ủy Bắc Kỳ, trực tiếp về Vũ Di tuyên bố thành lập chi bộ",
+    },
+    story: {
+      opening: "Vùng trung du chân núi Tam Đảo — Hoàng Văn Thụ một lần nữa trực tiếp thắp lửa.",
+      bullets: [
+        "Trước đó, năm 1933 đã có cơ sở sơ khai tại đồn điền Tam Lộng, huyện Bình Xuyên",
+        "Cuối tháng 8/1938: Hoàng Văn Thụ về làng Vũ Di, huyện Vĩnh Tường, tuyên bố lập chi bộ Vĩnh Yên",
+        "Đây là chi bộ được ghi nhận rõ ràng nhất trong lịch sử Đảng bộ tỉnh Vĩnh Phúc thời kỳ tiền khởi nghĩa",
+      ],
+    },
+  },
+  {
+    id: "son-la", name: "Sơn La", month: "10/1946", order: 14, year: 1946,
+    lon: 104.071, lat: 21.195,
+    image: "https://images.unsplash.com/photo-1559592413-7cec4d0cae2b?w=700&h=380&fit=crop&auto=format",
+    cell: {
+      district: "Huyện Mai Sơn",
+      location: "Di tích Cây Me, bản Hát Lót",
+      date: "Trung tuần tháng 10 năm 1946",
+      founders: ["Trần Quyết"],
+      members: "8 đảng viên",
+      keyEvent: "Chi bộ đầu tiên của Sơn La thành lập bí mật dưới gốc cây me — nay là di tích lịch sử cấp tỉnh",
+    },
+    story: {
+      opening: "Núi rừng Tây Bắc hiểm trở — chi bộ đầu tiên nhóm họp bí mật dưới bóng cây me cổ thụ.",
+      bullets: [
+        "Trung tuần tháng 10/1946: 8 đảng viên họp bí mật tại bản Hát Lót, châu Mai Sơn",
+        "Trần Quyết, Bí thư Tỉnh ủy, trực tiếp chủ trì hội nghị thành lập",
+        "Di tích Cây Me được xếp hạng di tích lịch sử cấp tỉnh năm 2005",
+      ],
+    },
+  },
+  {
+    id: "hoa-binh", name: "Hòa Bình", month: "1/1945", order: 21, year: 1945,
+    lon: 105.342, lat: 20.687,
+    image: "https://images.unsplash.com/photo-1583417319070-4a69db38a482?w=700&h=380&fit=crop&auto=format",
+    cell: {
+      district: "Tỉnh Hòa Bình",
+      location: "Ban Cán sự Đảng tỉnh",
+      date: "Tháng 1 năm 1945",
+      founders: ["Vũ Thơ", "Vũ Đình Bản"],
+      members: "2 cán bộ đầu tiên",
+      keyEvent: "Ban Cán sự Đảng tỉnh Hòa Bình thành lập ngay trước Cách mạng Tháng Tám",
+    },
+    story: {
+      opening: "Xứ Mường đại ngàn — tổ chức Đảng chỉ kịp hình thành ngay trước giờ khởi nghĩa.",
+      bullets: [
+        "Tháng 1/1945: Vũ Thơ và Vũ Đình Bản lập Ban Cán sự Đảng tỉnh Hòa Bình",
+        "20/8/1945: châu Lạc Sơn trở thành nơi khởi nghĩa giành chính quyền đầu tiên của tỉnh",
+        "Từ đây, phong trào cách mạng lan nhanh khắp các châu, mường trong tỉnh",
+      ],
+    },
+  },
+  {
+    id: "dien-bien", name: "Điện Biên", month: "12/1949", order: 9, year: 1949,
+    lon: 103.022, lat: 21.71,
+    image: "https://images.unsplash.com/photo-1598300056393-4afd99d9b28f?w=700&h=380&fit=crop&auto=format",
+    cell: {
+      district: "Huyện Than Uyên (khi đó thuộc Yên Bái)",
+      location: "Bản Lướt, xã Mường Kim",
+      date: "2 tháng 12 năm 1949",
+      founders: ["Trần Quốc Mạnh"],
+      members: "20 đảng viên",
+      keyEvent: "Chi bộ đầu tiên của vùng Lai Châu - Điện Biên, thành lập theo quyết định của Liên khu ủy 10",
+    },
+    story: {
+      opening: "Vùng đất sẽ ghi dấu chiến thắng Điện Biên Phủ — nơi tổ chức Đảng đầu tiên đặt nền móng.",
+      bullets: [
+        "10/10/1949: Liên khu ủy 10 quyết định lập Ban Cán sự Đảng Lai Châu",
+        "2/12/1949: chi bộ đầu tiên ra đời tại bản Lướt với 20 đảng viên",
+        "Đến cuối 1954, số đảng viên toàn vùng đã tăng lên 212 người",
+      ],
+    },
+  },
+  {
+    id: "phu-tho", name: "Phú Thọ", month: "Cuối 1939", order: 13, year: 1939,
+    lon: 105.114, lat: 21.321,
+    image: "https://images.unsplash.com/photo-1528360983277-13d401cdc186?w=700&h=380&fit=crop&auto=format",
+    cell: {
+      district: "Huyện Cẩm Khê, Thanh Ba, Phù Ninh",
+      location: "4 chi bộ hạt giống",
+      date: "Cuối năm 1939",
+      founders: ["Đào Duy Kỳ"],
+      members: "Ban Cán sự tỉnh (3/1940)",
+      keyEvent: "4 chi bộ hạt giống ra đời cuối 1939, mở đường cho Ban Cán sự Đảng tỉnh Phú Thọ đầu 1940",
+    },
+    story: {
+      opening: "Đất Tổ Vua Hùng — bốn chi bộ hạt giống cùng lúc nhóm lên trước ngưỡng cửa thập niên 1940.",
+      bullets: [
+        "Cuối 1939: 4 chi bộ ra đời gần như đồng thời tại Cẩm Khê, Thanh Ba, Phù Ninh và nhà máy bột giấy Việt Trì",
+        "Tháng 3/1940: Ban Cán sự tỉnh Phú Thọ thành lập, Đào Duy Kỳ làm Bí thư",
+        "Tháng 1/1947: Đại hội Đảng bộ tỉnh lần thứ I họp tại Chùa Trò, gắn với chi bộ Đọi Đèn",
+      ],
+    },
+  },
+  {
+    id: "quang-binh", name: "Quảng Bình", month: "12/1/1931", order: 29, year: 1931,
+    lon: 106.29, lat: 17.534,
+    image: "https://images.unsplash.com/photo-1559181567-c3190100191e?w=700&h=380&fit=crop&auto=format",
+    cell: {
+      district: "Huyện Tuyên Hóa",
+      location: "Bãi Đức",
+      date: "12 tháng 1 năm 1931",
+      founders: ["Trần Đình", "Phạm Lệ"],
+      members: "7 đảng viên",
+      keyEvent: "Chi bộ Bãi Đức — chi bộ Cộng sản đầu tiên ở Bắc Quảng Bình, dù chỉ tồn tại 5 tháng vẫn để lại dấu ấn sâu đậm",
+    },
+    story: {
+      opening: "Miền Trung khắc nghiệt — chi bộ đầu tiên chỉ tồn tại 5 tháng nhưng đã kịp gieo mầm cách mạng.",
+      bullets: [
+        "12/1/1931: chi bộ Bãi Đức ra đời bên bờ nam cầu Tân Đức, huyện Tuyên Hóa",
+        "Chi bộ bị lộ và tan rã cuối tháng 5/1931 khi các đảng viên bị bắt",
+        "Đêm 17/11/1931, chi bộ Mỹ-Trung ra đời ở Lệ Thủy, tiếp nối phong trào tại Nam Quảng Bình",
+      ],
+    },
+  },
+  {
+    id: "soc-trang", name: "Sóc Trăng", month: "6/1930", order: 61, year: 1930,
+    lon: 105.921, lat: 9.559,
+    image: "https://images.unsplash.com/photo-1506905925346-21bda4d32df4?w=700&h=380&fit=crop&auto=format",
+    cell: {
+      district: "Khu vực Mỹ Quới",
+      location: "Miếu Bà Chúa Xứ Mỹ Đông",
+      date: "Khoảng tháng 6 năm 1930",
+      founders: ["Châu Văn Phát"],
+      members: "Chi bộ Mỹ Quới",
+      keyEvent: "Chi bộ Mỹ Quới — chi bộ Cộng sản đầu tiên vùng Sóc Trăng, nơi ranh giới tỉnh xưa và nay có nhiều thay đổi",
+    },
+    story: {
+      opening: "Vùng đất giao thoa văn hóa Khmer - Việt - Hoa — chi bộ đầu tiên nhóm lên bên miếu làng.",
+      bullets: [
+        "Khoảng tháng 6/1930, chi bộ Mỹ Quới ra đời gần miếu Bà Chúa Xứ Mỹ Đông",
+        "Châu Văn Phát làm Bí thư đầu tiên, sau đó Trần Văn Bảy tiếp nối",
+        "Đây cũng là khu vực từng thuộc tỉnh Rạch Giá xưa — ranh giới hành chính đã đổi thay nhiều lần",
+      ],
+    },
+  },
+  {
+    id: "tay-ninh", name: "Tây Ninh", month: "1930", order: 45, year: 1930,
+    lon: 106.16, lat: 11.405,
+    image: "https://images.unsplash.com/photo-1558618666-fcd25c85cd64?w=700&h=380&fit=crop&auto=format",
+    cell: {
+      district: "Huyện Châu Thành",
+      location: "Giồng Nần, ấp Long Đại",
+      date: "Năm 1930",
+      founders: ["8 đảng viên sáng lập (tên khắc trên bia di tích)"],
+      members: "Chưa rõ danh tính Bí thư đầu tiên",
+      keyEvent: "Địa điểm thành lập cơ sở Đảng Cộng sản đầu tiên của Tây Ninh — di tích quốc gia từ 2013",
+    },
+    story: {
+      opening: "Vùng đất Giồng Nần — cơ sở Đảng đầu tiên của Tây Ninh, tên những người sáng lập nay khắc trên bia đá.",
+      bullets: [
+        "Năm 1930, 8 đảng viên đầu tiên lập cơ sở Đảng tại Giồng Nần, xã Long Vĩnh, huyện Châu Thành",
+        "Tên của 8 đảng viên sáng lập được khắc trên bia di tích tại Giồng Nần",
+        "Di tích được xếp hạng cấp tỉnh năm 2005 và di tích quốc gia năm 2013",
+      ],
+    },
+  },
+  {
+    id: "tra-vinh", name: "Trà Vinh", month: "15/3/1930", order: 59, year: 1930,
+    lon: 106.314, lat: 9.799,
+    image: "https://images.unsplash.com/photo-1599571234909-29ed5d1321d6?w=700&h=380&fit=crop&auto=format",
+    cell: {
+      district: "Huyện Càng Long",
+      location: "Nhà ông Nguyễn Phát Diệm, ấp 3, xã An Trường",
+      date: "15 tháng 3 năm 1930",
+      founders: ["Nguyễn Phát Đạt"],
+      members: "5 đảng viên",
+      keyEvent: "Chi bộ Cộng sản sớm nhất Trà Vinh, do đại diện Đặc ủy Hậu Giang trực tiếp chủ trì thành lập",
+    },
+    story: {
+      opening: "Vùng đất giao thoa Khmer - Việt ven sông Cổ Chiên — chi bộ ra đời chỉ hơn một tháng sau ngày Đảng thống nhất.",
+      bullets: [
+        "15/3/1930: Hà Huy Giáp và Ung Văn Khiêm, đại diện Đặc ủy Hậu Giang, chủ trì lập chi bộ",
+        "5 đảng viên đầu tiên họp tại nhà ông Nguyễn Phát Diệm, Nguyễn Phát Đạt làm Bí thư",
+        "Đến mùa thu 1930, Trà Vinh đã có 9 chi bộ và thành lập Tỉnh ủy",
+      ],
+    },
+  },
+  {
+    id: "hau-giang", name: "Hậu Giang", month: "2004", order: 60, year: 2004,
+    lon: 105.623, lat: 9.785,
+    image: "https://images.unsplash.com/photo-1566417713940-fe7c737a9ef2?w=700&h=380&fit=crop&auto=format",
+    cell: {
+      district: "Tỉnh Hậu Giang",
+      location: "Tách ra từ Cần Thơ",
+      date: "Năm 2004",
+      founders: ["Chưa có chi bộ riêng biệt trước 1945"],
+      members: "Tỉnh mới, tách từ Cần Thơ năm 2004",
+      keyEvent: "Hậu Giang chỉ chính thức là một tỉnh riêng từ 2004 — trước đó sinh hoạt trong lịch sử Đảng chung với Cần Thơ và Đặc ủy Hậu Giang liên tỉnh (1929-1930)",
+    },
+    story: {
+      opening: "Vùng đất mới mang tên cũ — ranh giới hành chính đổi thay, nhưng ký ức cách mạng vẫn còn đó.",
+      bullets: [
+        "Trước 2004, địa bàn Hậu Giang là một phần của tỉnh Cần Thơ, chưa có tổ chức Đảng riêng",
+        "Tên \"Hậu Giang\" từng gắn với Đặc ủy An Nam Cộng sản Đảng Hậu Giang (1929-1930) — một cơ quan liên tỉnh phụ trách cả Cần Thơ, Sóc Trăng, Trà Vinh, Rạch Giá",
+        "Năm 2004, tỉnh Hậu Giang chính thức tái lập, mở ra một chương hành chính mới",
+      ],
+    },
+  },
+  {
+    id: "kien-giang", name: "Kiên Giang", month: "Cuối 1932", order: 58, year: 1932,
+    lon: 105.043, lat: 9.976,
+    image: "https://images.unsplash.com/photo-1548534612-5e618851b7e3?w=700&h=380&fit=crop&auto=format",
+    cell: {
+      district: "Huyện Vĩnh Thuận (khu vực Chắc Băng)",
+      location: "Ranh Hạt, ấp Ranh Hạt, xã Vĩnh Thuận",
+      date: "Cuối mùa khô năm 1932",
+      founders: ["Quản Trọng Linh", "Quản Trọng Hoàn"],
+      members: "5 đảng viên",
+      keyEvent: "Chi bộ Ranh Hạt — chi bộ Cộng sản đầu tiên trên đất Kiên Giang, xây dựng hai Nông hội Đỏ giai đoạn 1932-1936",
+    },
+    story: {
+      opening: "Vùng U Minh Thượng hoang vu — chi bộ đầu tiên nhóm lên giữa rừng tràm Chắc Băng.",
+      bullets: [
+        "Cuối mùa khô 1932: 5 đảng viên lập chi bộ tại Ranh Hạt, xã Vĩnh Thuận",
+        "Quản Trọng Linh làm Bí thư, cùng Quản Trọng Hoàn gây dựng cơ sở",
+        "Từ 1932-1936, chi bộ xây dựng hai Nông hội Đỏ, mở rộng ảnh hưởng trong nông dân",
+      ],
+    },
+  },
+  {
+    id: "ba-ria-vung-tau", name: "Bà Rịa - Vũng Tàu", month: "2/1934", order: 51, year: 1934,
+    lon: 107.283, lat: 10.588,
+    image: "https://images.unsplash.com/photo-1559592413-7cec4d0cae2b?w=700&h=380&fit=crop&auto=format",
+    cell: {
+      district: "Xã Phước Hải (nay Đất Đỏ)",
+      location: "Nhà ông Trần Bá Thiên, ấp Hải Trung",
+      date: "Tháng 2 năm 1934",
+      founders: ["Trần Văn Cừ"],
+      members: "3 đảng viên",
+      keyEvent: "Chi bộ đầu tiên của Bà Rịa - Vũng Tàu, thành lập với sự chuẩn y của Xứ ủy Nam Kỳ",
+    },
+    story: {
+      opening: "Vùng biển Phước Hải - Đất Đỏ — chi bộ đầu tiên ra đời muộn hơn phần lớn Nam Kỳ.",
+      bullets: [
+        "Tháng 2/1934: 3 đảng viên họp tại nhà ông Trần Bá Thiên, ấp Hải Trung, xã Phước Hải",
+        "Trần Văn Cừ làm Bí thư, được Xứ ủy Nam Kỳ chuẩn y thành lập",
+        "Bà Rịa có dân số và cơ sở công nghiệp nhỏ hơn nên phong trào hình thành muộn hơn các tỉnh lân cận",
+      ],
+    },
+  },
+  {
+    id: "binh-duong", name: "Bình Dương", month: "1/1930", order: 46, year: 1930,
+    lon: 106.657, lat: 11.218,
+    image: "https://images.unsplash.com/photo-1583417319070-4a69db38a482?w=700&h=380&fit=crop&auto=format",
+    cell: {
+      district: "Thị xã Dĩ An",
+      location: "Đề-pô xe lửa Dĩ An",
+      date: "Tháng 1 năm 1930",
+      founders: ["Nguyễn Đức Thiệu"],
+      members: "2 đảng viên (chi bộ dự bị)",
+      keyEvent: "Chi bộ Đề-pô xe lửa Dĩ An — một trong những chi bộ Cộng sản sớm nhất ở Thủ Dầu Một (nay Bình Dương)",
+    },
+    story: {
+      opening: "Vùng đất Thủ Dầu Một xưa — tiếng còi tàu Dĩ An chứng kiến buổi họp chi bộ đầu tiên.",
+      bullets: [
+        "Tháng 1/1930: chi bộ dự bị đặc biệt ra đời tại đề-pô xe lửa Dĩ An, Nguyễn Đức Thiệu làm Bí thư",
+        "Tháng 8/1930: chi bộ xã Bình Nhâm ra đời, mở rộng cơ sở trong nông dân",
+        "Hai chi bộ này trở thành nền móng đầu tiên của phong trào cách mạng Thủ Dầu Một",
+      ],
+    },
+  },
+  {
+    id: "binh-phuoc", name: "Bình Phước", month: "28/10/1929", order: 42, year: 1929,
+    lon: 106.907, lat: 11.756,
+    image: "https://images.unsplash.com/photo-1598300056393-4afd99d9b28f?w=700&h=380&fit=crop&auto=format",
+    cell: {
+      district: "Đồn điền cao su Phú Riềng",
+      location: "Nay xã Thuận Phú, huyện Đồng Phú",
+      date: "Đêm 28 rạng 29 tháng 10 năm 1929",
+      founders: ["Nguyễn Xuân Cừ", "Trần Tử Bình"],
+      members: "5-6 đảng viên",
+      keyEvent: "Chi bộ Phú Riềng — chi bộ Cộng sản đầu tiên trong ngành cao su và cả Đông Nam Bộ, lãnh đạo cuộc nổi dậy \"Phú Riềng Đỏ\"",
+    },
+    story: {
+      opening: "Đất đỏ bazan Phú Riềng — nơi 5.000 phu cao su làm nên cuộc nổi dậy chấn động Đông Dương.",
+      bullets: [
+        "Đêm 28 rạng 29/10/1929: chi bộ Đông Dương Cộng sản Đảng thành lập tại đồn điền Phú Riềng",
+        "Nguyễn Xuân Cừ làm Bí thư, cùng Trần Tử Bình xây dựng cơ sở trong công nhân cao su",
+        "30/1 đến 6/2/1930: khoảng 5.000 phu cao su nổi dậy trong sự kiện \"Phú Riềng Đỏ\" chấn động toàn Đông Dương",
+      ],
+    },
+  },
+  {
+    id: "dong-nai", name: "Đồng Nai", month: "2/1935", order: 48, year: 1935,
+    lon: 107.181, lat: 11.059,
+    image: "https://images.unsplash.com/photo-1528360983277-13d401cdc186?w=700&h=380&fit=crop&auto=format",
+    cell: {
+      district: "Làng Tân Triều Đông",
+      location: "Nhà ông Huỳnh Văn Ngọc, ấp Long Hòa",
+      date: "Tháng 2 năm 1935",
+      founders: ["Hoàng Minh Châu"],
+      members: "6 đảng viên",
+      keyEvent: "Chi bộ Bình Phước - Tân Triều — chi bộ Cộng sản đầu tiên của Biên Hòa (nay Đồng Nai)",
+    },
+    story: {
+      opening: "Vùng đất Biên Hòa xưa — chi bộ đầu tiên nhóm lên bên dòng sông Đồng Nai.",
+      bullets: [
+        "Tháng 2/1935: 6 đảng viên họp tại nhà ông Huỳnh Văn Ngọc, ấp Long Hòa, lập chi bộ Bình Phước - Tân Triều",
+        "Hoàng Minh Châu làm Bí thư chi bộ đầu tiên của Biên Hòa",
+        "Tháng 2/1937: chi bộ trở thành hạt nhân xây dựng Đảng bộ lâm thời tỉnh Biên Hòa",
+      ],
+    },
+  },
+  {
+    id: "ca-mau", name: "Cà Mau", month: "1/1930", order: 63, year: 1930,
+    lon: 105.039, lat: 9.053,
+    image: "https://images.unsplash.com/photo-1559181567-c3190100191e?w=700&h=380&fit=crop&auto=format",
+    cell: {
+      district: "Thị trấn Cà Mau",
+      location: "Thị trấn Cà Mau",
+      date: "Tháng 1 năm 1930",
+      founders: ["Lâm Thành Mậu"],
+      members: "5 đảng viên",
+      keyEvent: "Chi bộ đầu tiên của Cà Mau, ra đời ngay trong tháng Đảng Cộng sản Việt Nam thành lập",
+    },
+    story: {
+      opening: "Miền đất cực Nam Tổ quốc — chi bộ đầu tiên ra đời cùng tháng với ngày thành lập Đảng.",
+      bullets: [
+        "Tháng 1/1930: 5 đảng viên lập chi bộ đầu tiên tại thị trấn Cà Mau, Lâm Thành Mậu làm Bí thư",
+        "Tháng 2/1930: thêm chi bộ An Nam Cộng sản Đảng tại làng Phong Thạnh, Nguyễn Văn Uông làm Bí thư",
+        "Chi bộ Phong Thạnh sau này cũng được vùng Bạc Liêu lân cận ghi nhận trong lịch sử Đảng bộ của mình",
+      ],
+    },
+  },
+  {
+    id: "bac-lieu", name: "Bạc Liêu", month: "2/1930", order: 62, year: 1930,
+    lon: 105.485, lat: 9.312,
+    image: "https://images.unsplash.com/photo-1506905925346-21bda4d32df4?w=700&h=380&fit=crop&auto=format",
+    cell: {
+      district: "Huyện Đông Hải",
+      location: "Làng Phong Thạnh (nay xã Long Điền)",
+      date: "Tháng 2 năm 1930",
+      founders: ["Nguyễn Văn Uông"],
+      members: "3 đảng viên",
+      keyEvent: "Chi bộ Phong Thạnh — di tích lịch sử quốc gia, nơi treo cờ búa liềm trong cuộc biểu tình 1/5/1930",
+    },
+    story: {
+      opening: "Xứ công tử Bạc Liêu — chi bộ Phong Thạnh treo cờ đỏ búa liềm ngay trong ngày Quốc tế Lao động 1930.",
+      bullets: [
+        "Tháng 2/1930: 3 đảng viên lập chi bộ tại làng Phong Thạnh, Nguyễn Văn Uông làm Bí thư",
+        "1/5/1930: chi bộ lãnh đạo biểu tình treo cờ búa liềm nhân ngày Quốc tế Lao động",
+        "Di tích được công nhận Di tích lịch sử quốc gia năm 2011",
+      ],
+    },
+  },
+  {
+    id: "ha-giang", name: "Hà Giang", month: "25/12/1945", order: 1, year: 1945,
+    lon: 104.977, lat: 22.768,
+    image: "https://images.unsplash.com/photo-1558618666-fcd25c85cd64?w=700&h=380&fit=crop&auto=format",
+    cell: {
+      district: "Tỉnh Hà Giang",
+      location: "Đảng bộ tỉnh",
+      date: "25 tháng 12 năm 1945",
+      founders: ["Chưa xác minh được danh tính cụ thể"],
+      members: "Không có số liệu chi bộ ghi nhận trước 1945",
+      keyEvent: "Đảng bộ tỉnh Hà Giang chính thức thành lập sau Cách mạng Tháng Tám",
+    },
+    story: {
+      opening: "Cực Bắc địa đầu Tổ quốc — vùng đất xa xôi nhất, nơi tổ chức Đảng cũng đến muộn nhất.",
+      bullets: [
+        "Trước 1945, khu vực Bắc Quang (giáp Tuyên Quang) từng có dấu vết hoạt động của Lê Hồng Phong khoảng năm 1933",
+        "25/12/1945: Đảng bộ tỉnh Hà Giang chính thức thành lập, sau thắng lợi Cách mạng Tháng Tám",
+        "Hà Giang là một trong những tỉnh miền núi phía Bắc có tổ chức Đảng muộn nhất cả nước",
+      ],
+    },
+  },
 ];
+
+// Sort by narrative order (north → south sweep) once, used everywhere below.
+PROVINCES.sort((a, b) => a.order - b.order);
 
 // ── Vietnam Map ───────────────────────────────────────────────────────────────
 
@@ -330,27 +1416,16 @@ function VietnamMap({
         {({ geographies }) =>
           geographies.map((geo) => {
             const gid = (geo.properties as { id?: string }).id ?? "";
-            if (gid === "_outline") {
-              return (
-                <Geography
-                  key={geo.rsmKey}
-                  geography={geo}
-                  fill="#131008"
-                  stroke="#2A1C0E"
-                  strokeWidth={0.8}
-                  style={{ default: { outline: "none" }, hover: { outline: "none" }, pressed: { outline: "none" } }}
-                />
-              );
-            }
             const isLit = litProvinces.has(gid);
             const isActive = activeId === gid;
             const isHov = hovered === gid;
+            const era = eraColors(PROVINCES.find((p) => p.id === gid)?.year ?? 1930);
             return (
               <Geography
                 key={geo.rsmKey}
                 geography={geo}
-                fill={isActive ? "#C41E3A" : isLit ? "rgba(196,30,58,0.62)" : isHov ? "rgba(196,30,58,0.35)" : "#1C1408"}
-                stroke={isLit || isHov ? "#C41E3A" : "#2A1C0E"}
+                fill={isActive ? era.solid : isLit ? era.mid : isHov ? "rgba(196,30,58,0.35)" : "#1C1408"}
+                stroke={isLit || isHov ? era.solid : "#2A1C0E"}
                 strokeWidth={isLit ? 0.8 : 0.35}
                 // @ts-ignore
                 filter={isActive ? "url(#glow-lg)" : isLit ? "url(#glow-sm)" : "none"}
@@ -369,25 +1444,30 @@ function VietnamMap({
       </Geographies>
 
       {/* Pulsing dot markers for lit provinces */}
-      {PROVINCES.filter((p) => litProvinces.has(p.id)).map((p) => (
-        <Marker key={p.id} coordinates={[p.lon, p.lat]}>
-          <circle r={7} fill="rgba(196,30,58,0.18)" filter="url(#dot-glow)"
-            style={{ animation: "pingPulse 2.2s ease-in-out infinite" }} />
-          <circle r={3} fill="#C41E3A" filter="url(#dot-glow)" />
-        </Marker>
-      ))}
+      {PROVINCES.filter((p) => litProvinces.has(p.id)).map((p) => {
+        const era = eraColors(p.year);
+        return (
+          <Marker key={p.id} coordinates={[p.lon, p.lat]}>
+            <circle r={7} fill={era.glow} filter="url(#dot-glow)"
+              style={{ animation: "pingPulse 2.2s ease-in-out infinite" }} />
+            <circle r={3} fill={era.solid} filter="url(#dot-glow)" />
+          </Marker>
+        );
+      })}
 
-      {/* Province label on hover / active */}
+      {/* Province label on hover / active — works for any of the 63 provinces */}
       {(hovered || activeId) && (() => {
         const id = hovered || activeId;
+        const meta = id ? PROVINCE_META[id] : undefined;
+        if (!meta) return null;
         const p = PROVINCES.find((pr) => pr.id === id);
-        if (!p) return null;
+        const label = p ? p.name.split("—")[0].trim() : meta.name;
         return (
-          <Marker key={p.id + "-lbl"} coordinates={[p.lon, p.lat]}>
+          <Marker key={id + "-lbl"} coordinates={[meta.cx, meta.cy]}>
             <text y={-14} textAnchor="middle" fill="#F0E6C8" fontSize="9"
               fontFamily="Be Vietnam Pro" fontWeight="700"
               style={{ pointerEvents: "none", userSelect: "none" }}>
-              {p.name.split("—")[0].trim()}
+              {label}
             </text>
           </Marker>
         );
@@ -416,7 +1496,7 @@ function ProvincePanel({
         }} />
         <div className="absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-[#0A0704] to-transparent" />
         {/* Badge */}
-        <div className="absolute top-0 left-0 bg-[#C41E3A] px-3 py-1.5">
+        <div className="absolute top-0 left-0 px-3 py-1.5" style={{ background: eraColors(province.year).solid }}>
           <span style={{ fontFamily: "Be Vietnam Pro", fontSize: "9px", letterSpacing: "0.3em", color: "#fff", textTransform: "uppercase" }}>
             {province.month}
           </span>
@@ -430,7 +1510,7 @@ function ProvincePanel({
         {/* Order numeral */}
         <div className="absolute bottom-2 right-3" style={{
           fontFamily: "Playfair Display", fontSize: "44px", fontWeight: 900,
-          color: "rgba(196,30,58,0.2)", lineHeight: 1, userSelect: "none",
+          color: eraColors(province.year).low.replace("0.35", "0.2"), lineHeight: 1, userSelect: "none",
         }}>
           {province.order}
         </div>
@@ -563,6 +1643,7 @@ export default function App() {
   const autoRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const selectProvince = (id: string, pauseAuto = true) => {
+    if (!PROVINCES.some((p) => p.id === id)) return; // no chi bộ data for this province yet
     setActiveId(id);
     setLitProvinces((prev) => new Set([...prev, id]));
     if (pauseAuto) setIsPlaying(false);
@@ -685,13 +1766,23 @@ export default function App() {
         {/* Top-left label */}
         <div className="absolute top-6 left-6 z-10">
           <div style={{ fontFamily: "Be Vietnam Pro", fontSize: "9px", letterSpacing: "0.38em", textTransform: "uppercase", color: "#3A2515" }}>
-            Bản đồ lan rộng · 1930
+            Bản đồ lan rộng · 1929 – 1949
           </div>
           <div className="mt-1.5 flex items-center gap-2">
             <div className="h-px w-8" style={{ background: "#C41E3A" }} />
             <span style={{ fontFamily: "Be Vietnam Pro", fontSize: "8px", color: "#4A3520" }}>
               {litProvinces.size}/{PROVINCES.length} tỉnh thành lập
             </span>
+          </div>
+          <div className="mt-2 flex items-center gap-3">
+            <div className="flex items-center gap-1.5">
+              <div className="w-2 h-2 rounded-full" style={{ background: ERA_COLORS.early.solid }} />
+              <span style={{ fontFamily: "Be Vietnam Pro", fontSize: "8px", color: "#4A3520" }}>1929–1930</span>
+            </div>
+            <div className="flex items-center gap-1.5">
+              <div className="w-2 h-2 rounded-full" style={{ background: ERA_COLORS.later.solid }} />
+              <span style={{ fontFamily: "Be Vietnam Pro", fontSize: "8px", color: "#4A3520" }}>Sau 1930</span>
+            </div>
           </div>
         </div>
 
@@ -730,8 +1821,8 @@ export default function App() {
                   <div style={{
                     width: isActive ? "10px" : "6px", height: isActive ? "10px" : "6px",
                     borderRadius: "50%", transition: "all 0.3s",
-                    background: isLit ? "#C41E3A" : "#2A1C0E",
-                    boxShadow: isActive ? "0 0 10px rgba(196,30,58,0.7)" : "none",
+                    background: isLit ? eraColors(p.year).solid : "#2A1C0E",
+                    boxShadow: isActive ? `0 0 10px ${eraColors(p.year).mid}` : "none",
                   }} />
                 </button>
               );
