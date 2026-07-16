@@ -1,7 +1,8 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useMemo, useRef } from "react";
+import type { ComponentType, CSSProperties } from "react";
 import { motion, AnimatePresence } from "motion/react";
 import { ComposableMap, Geographies, Geography, Marker } from "react-simple-maps";
-import { X, ChevronLeft, ChevronRight, Play, Pause } from "lucide-react";
+import { X, ChevronLeft, ChevronRight, ChevronDown, Play, Pause, Menu, Percent, Clock, Trophy, Mountain } from "lucide-react";
 import VN_GEO from "./data/vietnam-provinces.geo.json";
 
 // Real administrative boundaries for all 63 provinces/cities (pre-2025 merger),
@@ -51,7 +52,7 @@ const PROVINCES: Province[] = [
   {
     id: "ha-noi", name: "Hà Nội", month: "Tháng 3, 1930", order: 17, year: 1930,
     lon: 105.85, lat: 21.03,
-    image: "https://images.unsplash.com/photo-1528360983277-13d401cdc186?w=700&h=380&fit=crop&auto=format",
+    image: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSesuJu63OPB9ySgkh__hQ5uWSFqI6p2xk4oD8Ik-U7Zg&s=10",
     cell: {
       district: "Huyện Gia Lâm",
       location: "Nhà máy Xe lửa Gia Lâm",
@@ -72,7 +73,7 @@ const PROVINCES: Province[] = [
   {
     id: "quang-ninh", name: "Quảng Ninh", month: "23/2/1930", order: 16, year: 1930,
     lon: 107.21, lat: 21.06,
-    image: "https://images.unsplash.com/photo-1559181567-c3190100191e?w=700&h=380&fit=crop&auto=format",
+    image: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTDtjHVfYcBNI6aD5wNJ1vgvGaVAyKu-hJ-Rjv9HdKP8A&s=10",
     cell: {
       district: "Vùng mỏ Đông Triều",
       location: "Mỏ than Mạo Khê",
@@ -93,7 +94,7 @@ const PROVINCES: Province[] = [
   {
     id: "hung-yen", name: "Hưng Yên", month: "Cuối 1929", order: 20, year: 1929,
     lon: 106.06, lat: 20.82,
-    image: "https://images.unsplash.com/photo-1506905925346-21bda4d32df4?w=700&h=380&fit=crop&auto=format",
+    image: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQvyKbKrdQMmHoZmBlFQpRqO0KAMvD3mSnFaYzCmAM4Qw&s=10",
     cell: {
       district: "Huyện Khoái Châu",
       location: "Làng Sài Thị",
@@ -114,7 +115,7 @@ const PROVINCES: Province[] = [
   {
     id: "hai-phong", name: "Hải Phòng", month: "Tháng 4, 1930", order: 19, year: 1930,
     lon: 106.68, lat: 20.87,
-    image: "https://images.unsplash.com/photo-1559181567-c3190100191e?w=700&h=380&fit=crop&auto=format",
+    image: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcS-jZp8ZfeC0BWUFNtG_cRbCKhhDUSy-LBFe_HAk155Nw&s=10",
     cell: {
       district: "Quận Ngô Quyền",
       location: "Nhà máy Xi măng Hải Phòng",
@@ -135,7 +136,7 @@ const PROVINCES: Province[] = [
   {
     id: "thanh-hoa", name: "Thanh Hóa", month: "Tháng 7, 1930", order: 26, year: 1930,
     lon: 105.78, lat: 19.81,
-    image: "https://images.unsplash.com/photo-1506905925346-21bda4d32df4?w=700&h=380&fit=crop&auto=format",
+    image: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQd7Zd6VN3DmK_IfhV4pBXkxoXzxkOKEHTDjfJZXBcbAQ&s=10",
     cell: {
       district: "Huyện Thọ Xuân",
       location: "Làng Xuân Lập, tổng Thọ Diên",
@@ -156,7 +157,7 @@ const PROVINCES: Province[] = [
   {
     id: "nghe-an", name: "Nghệ An", month: "Tháng 3, 1930", order: 27, year: 1930,
     lon: 104.92, lat: 19.23,
-    image: "https://images.unsplash.com/photo-1558618666-fcd25c85cd64?w=700&h=380&fit=crop&auto=format",
+    image: "https://booking.muongthanh.com/images/news/2025/09/original/dia-diem-du-lich-nghe-an_1758075946.jpg",
     cell: {
       district: "Huyện Nam Đàn",
       location: "Làng Kim Liên, quê Chủ tịch Hồ Chí Minh",
@@ -177,7 +178,7 @@ const PROVINCES: Province[] = [
   {
     id: "ha-tinh", name: "Hà Tĩnh", month: "Tháng 4, 1930", order: 28, year: 1930,
     lon: 105.68, lat: 18.35,
-    image: "https://images.unsplash.com/photo-1599571234909-29ed5d1321d6?w=700&h=380&fit=crop&auto=format",
+    image: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcR5yqhEiwDB242KzRAXK65fkbjZKKEkdpIfL128ErLSKQ&s=10",
     cell: {
       district: "Huyện Can Lộc",
       location: "Trường Tiểu học Pháp - Việt Can Lộc",
@@ -198,7 +199,7 @@ const PROVINCES: Province[] = [
   {
     id: "hue", name: "Huế — Thừa Thiên", month: "Tháng 4, 1930", order: 31, year: 1930,
     lon: 107.59, lat: 16.46,
-    image: "https://images.unsplash.com/photo-1566417713940-fe7c737a9ef2?w=700&h=380&fit=crop&auto=format",
+    image: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTJ3-QwR08C0wrPS7BvOtBI3LYXU8q1NbgelUiSsx1wIQ&s=10",
     cell: {
       district: "Thành phố Huế",
       location: "Trường Quốc Học Huế & Nhà máy Điện",
@@ -219,7 +220,7 @@ const PROVINCES: Province[] = [
   {
     id: "quang-nam", name: "Quảng Nam", month: "28/3/1930", order: 33, year: 1930,
     lon: 108.12, lat: 15.57,
-    image: "https://images.unsplash.com/photo-1548534612-5e618851b7e3?w=700&h=380&fit=crop&auto=format",
+    image: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQgKIh58P7n_6c6txl-Tiv3wxogopr-fYDJdkyAiYpaXw&s=10",
     cell: {
       district: "Huyện Điện Bàn",
       location: "Làng Bảo An, tổng Đa Hòa",
@@ -240,7 +241,7 @@ const PROVINCES: Province[] = [
   {
     id: "quang-ngai", name: "Quảng Ngãi", month: "Tháng 3, 1930", order: 34, year: 1930,
     lon: 108.65, lat: 14.99,
-    image: "https://images.unsplash.com/photo-1558618666-fcd25c85cd64?w=700&h=380&fit=crop&auto=format",
+    image: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSy6klBz9vvwyhd1N0HH4-cEnOZfinscwsfcIG_Y21VHw&s=10 ",
     cell: {
       district: "Tỉnh Quảng Ngãi",
       location: "Làng Tân Hội",
@@ -261,7 +262,7 @@ const PROVINCES: Province[] = [
   {
     id: "binh-dinh", name: "Bình Định", month: "Cuối tháng 3, 1930", order: 36, year: 1930,
     lon: 108.92, lat: 14.17,
-    image: "https://images.unsplash.com/photo-1559592413-7cec4d0cae2b?w=700&h=380&fit=crop&auto=format",
+    image: "https://www.icisequynhon.com/wp-content/uploads/2020/05/ICISE.jpg",
     cell: {
       district: "Thành phố Quy Nhơn",
       location: "Nhà máy Đèn Quy Nhơn",
@@ -282,7 +283,7 @@ const PROVINCES: Province[] = [
   {
     id: "sai-gon", name: "Sài Gòn — Gia Định", month: "Tháng 3, 1930", order: 49, year: 1930,
     lon: 106.66, lat: 10.78,
-    image: "https://images.unsplash.com/photo-1583417319070-4a69db38a482?w=700&h=380&fit=crop&auto=format",
+    image: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQyssg1sscn_wp1zfACm9CACzLIYrkBNYsICJIaMJoJ7A&s=10",
     cell: {
       district: "Khu Ba Son — bến Nhà Rồng",
       location: "Xưởng Ba Son (đóng và sửa tàu biển)",
@@ -303,7 +304,7 @@ const PROVINCES: Province[] = [
   {
     id: "long-an", name: "Long An", month: "6/3/1930", order: 50, year: 1930,
     lon: 106.17, lat: 10.73,
-    image: "https://images.unsplash.com/photo-1583417319070-4a69db38a482?w=700&h=380&fit=crop&auto=format",
+    image: "https://image.plo.vn/Uploaded/2026/yqxwpmrnw/2025_05_27/tinh-long-an-48-1424.jpg",
     cell: {
       district: "Làng Đức Hòa (tỉnh Chợ Lớn xưa)",
       location: "Nhà Hương bộ Nguyễn Văn Thỏ",
@@ -322,9 +323,9 @@ const PROVINCES: Province[] = [
     },
   },
   {
-    id: "my-tho", name: "Mỹ Tho", month: "Tháng 4, 1930", order: 54, year: 1930,
+    id: "my-tho", name: "Tiền Giang", month: "Tháng 4, 1930", order: 54, year: 1930,
     lon: 106.35, lat: 10.45,
-    image: "https://images.unsplash.com/photo-1598300056393-4afd99d9b28f?w=700&h=380&fit=crop&auto=format",
+    image: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcR_65ardwUmsCHkeqWSuNen0RGEevfgaeOHGDzT7FfOIQ&s=10",
     cell: {
       district: "Huyện Châu Thành",
       location: "Làng Thạnh Phú, huyện Châu Thành",
@@ -345,7 +346,7 @@ const PROVINCES: Province[] = [
   {
     id: "dong-thap", name: "Đồng Tháp — Sa Đéc", month: "Cuối 1929", order: 52, year: 1929,
     lon: 105.60, lat: 10.57,
-    image: "https://images.unsplash.com/photo-1598300056393-4afd99d9b28f?w=700&h=380&fit=crop&auto=format",
+    image: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSKW5xSYtKnEv-_aGuDSXlF5mdlQCFoUwMMYGxUUzFEXA&s=10",
     cell: {
       district: "Thị xã Sa Đéc",
       location: "Vườn nhà ông Đặng Văn Thân",
@@ -366,7 +367,7 @@ const PROVINCES: Province[] = [
   {
     id: "an-giang", name: "An Giang", month: "Tháng 4, 1930", order: 53, year: 1930,
     lon: 105.18, lat: 10.51,
-    image: "https://images.unsplash.com/photo-1506905925346-21bda4d32df4?w=700&h=380&fit=crop&auto=format",
+    image: "https://media-cdn-v2.laodong.vn/storage/newsportal/2024/9/24/1398782/Hoi-Thi-Anh-Dep-Than-01.jpg",
     cell: {
       district: "Huyện Chợ Mới",
       location: "Làng Long Điền",
@@ -387,7 +388,7 @@ const PROVINCES: Province[] = [
   {
     id: "vinh-long", name: "Vĩnh Long", month: "Tháng 3, 1930", order: 57, year: 1930,
     lon: 105.99, lat: 10.10,
-    image: "https://images.unsplash.com/photo-1548534612-5e618851b7e3?w=700&h=380&fit=crop&auto=format",
+    image: "https://mediacdn.vinhlong.dcs.vn/media/2025/06/19/6853d52c413552648aaa114d_anh1_637540615279965735.jpg",
     cell: {
       district: "Ngã Tư Long Hồ",
       location: "Chi bộ Ngã Tư Long Hồ",
@@ -408,7 +409,7 @@ const PROVINCES: Province[] = [
   {
     id: "can-tho", name: "Cần Thơ", month: "10/11/1929", order: 56, year: 1929,
     lon: 105.53, lat: 10.11,
-    image: "https://images.unsplash.com/photo-1566417713940-fe7c737a9ef2?w=700&h=380&fit=crop&auto=format",
+    image: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTdL9lKiwQauDdroaew34lhJ0jdkRr8r3tMK0meG_mQ7g&s=10 ",
     cell: {
       district: "Cần Thơ",
       location: "Cơ quan Đặc ủy An Nam Cộng sản Đảng Hậu Giang",
@@ -429,7 +430,7 @@ const PROVINCES: Province[] = [
   {
     id: "ben-tre", name: "Bến Tre", month: "Tháng 4, 1930", order: 55, year: 1930,
     lon: 106.47, lat: 10.12,
-    image: "https://images.unsplash.com/photo-1599571234909-29ed5d1321d6?w=700&h=380&fit=crop&auto=format",
+    image: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcS1_2g0q0dmTPFm0FCy1M8y7qHg3_ca8esrceQaKgGJ2g&s=10 ",
     cell: {
       district: "Huyện Ba Tri",
       location: "Xã Tân Xuân",
@@ -450,7 +451,7 @@ const PROVINCES: Province[] = [
   {
     id: "bac-giang", name: "Bắc Giang", month: "Tháng 8, 1929", order: 12, year: 1929,
     lon: 106.479, lat: 21.359,
-    image: "https://images.unsplash.com/photo-1528360983277-13d401cdc186?w=700&h=380&fit=crop&auto=format",
+    image: "https://cdnmedia.baotintuc.vn/Upload/3qVxwVtNEPp6Wp9kkF77g/files/2023/06/27/tay-yen-tu-270623.jpg",
     cell: {
       district: "Phối hợp Bắc Ninh - Bắc Giang",
       location: "Núi Hồng Vân (núi Lim), Tiên Du",
@@ -471,7 +472,7 @@ const PROVINCES: Province[] = [
   {
     id: "bac-kan", name: "Bắc Kạn", month: "22/9/1943", order: 5, year: 1943,
     lon: 105.825, lat: 22.264,
-    image: "https://images.unsplash.com/photo-1559181567-c3190100191e?w=700&h=380&fit=crop&auto=format",
+    image: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRXHCru7X0isxLJDP8Bsl3bOkEHikNBNcsUFvPMbnLiQm1lrW_O95FditM&s=10 ",
     cell: {
       district: "Châu Ngân Sơn",
       location: "Bản Duồm, xã Thượng Ân",
@@ -489,10 +490,11 @@ const PROVINCES: Province[] = [
       ],
     },
   },
+
   {
     id: "bac-ninh", name: "Bắc Ninh", month: "4/8/1929", order: 15, year: 1929,
     lon: 106.108, lat: 21.108,
-    image: "https://images.unsplash.com/photo-1506905925346-21bda4d32df4?w=700&h=380&fit=crop&auto=format",
+    image: "https://vcdn1-dulich.vnecdn.net/2022/05/12/hoi-lim-bac-ninh-2332-1652337260.jpg?w=0&h=0&q=100&dpr=2&fit=crop&s=CzXGXM5fDsN6xq8fy8De5Q",
     cell: {
       district: "Huyện Tiên Du",
       location: "Núi Hồng Vân (núi Lim)",
@@ -513,7 +515,7 @@ const PROVINCES: Province[] = [
   {
     id: "cao-bang", name: "Cao Bằng", month: "1/4/1930", order: 2, year: 1930,
     lon: 106.087, lat: 22.745,
-    image: "https://images.unsplash.com/photo-1558618666-fcd25c85cd64?w=700&h=380&fit=crop&auto=format",
+    image: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcS9_oMJ93HvwTnHLNi8UiVzumCJtbdVU5zCARLTjWlhXg&s=10",
     cell: {
       district: "Huyện Hòa An",
       location: "Khe suối Nặm Lìn, thôn Hào Lịch, xã Hoàng Tung",
@@ -534,7 +536,7 @@ const PROVINCES: Province[] = [
   {
     id: "lai-chau", name: "Lai Châu", month: "10/10/1949", order: 4, year: 1949,
     lon: 103.184, lat: 22.318,
-    image: "https://images.unsplash.com/photo-1599571234909-29ed5d1321d6?w=700&h=380&fit=crop&auto=format",
+    image: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcR-zG4ag87Izc3YYJwjVZHlMBcZaX0mGThYZOE-bGUdvQ&s=10",
     cell: {
       district: "Tỉnh Lai Châu",
       location: "Ban Cán sự Đảng Lai Châu",
@@ -555,7 +557,7 @@ const PROVINCES: Province[] = [
   {
     id: "lang-son", name: "Lạng Sơn", month: "Giữa 1933", order: 7, year: 1933,
     lon: 106.619, lat: 21.84,
-    image: "https://images.unsplash.com/photo-1566417713940-fe7c737a9ef2?w=700&h=380&fit=crop&auto=format",
+    image: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQii3jSgOmCUq2cRacG5d5ZoC6_KukavaxCuyHiSHQDtw&s=10",
     cell: {
       district: "Huyện Cao Lộc",
       location: "Thôn Thụy Hùng",
@@ -576,7 +578,7 @@ const PROVINCES: Province[] = [
   {
     id: "lao-cai", name: "Lào Cai", month: "9/1946", order: 3, year: 1946,
     lon: 104.11, lat: 22.367,
-    image: "https://images.unsplash.com/photo-1548534612-5e618851b7e3?w=700&h=380&fit=crop&auto=format",
+    image: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRUUXDOKdxEbVUlDGdck-aKEZdQkP_0MhvddejcrBHorw&s=10",
     cell: {
       district: "Tỉnh Lào Cai",
       location: "Ban Cán sự Đảng tỉnh",
@@ -597,7 +599,7 @@ const PROVINCES: Province[] = [
   {
     id: "tuyen-quang", name: "Tuyên Quang", month: "20/3/1940", order: 6, year: 1940,
     lon: 105.266, lat: 22.114,
-    image: "https://images.unsplash.com/photo-1559592413-7cec4d0cae2b?w=700&h=380&fit=crop&auto=format",
+    image: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSYtZKkfiYjFjQh1yErrwkF9oHlYVNJkuyDZJY52lDghw&s=10",
     cell: {
       district: "Thành phố Tuyên Quang",
       location: "Nhà đồng chí Cả Kiến",
@@ -618,7 +620,7 @@ const PROVINCES: Province[] = [
   {
     id: "thai-nguyen", name: "Thái Nguyên", month: "Cuối 1936", order: 10, year: 1936,
     lon: 105.821, lat: 21.691,
-    image: "https://images.unsplash.com/photo-1583417319070-4a69db38a482?w=700&h=380&fit=crop&auto=format",
+    image: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQ402owvni4MvR8gvO9RuGg8SwXxl_iCKm7m_X2DOKeEQ&s=10",
     cell: {
       district: "Huyện Đại Từ",
       location: "Xóm Lau Sau, xã La Bằng",
@@ -639,7 +641,7 @@ const PROVINCES: Province[] = [
   {
     id: "ha-nam", name: "Hà Nam", month: "Cuối 1929", order: 22, year: 1929,
     lon: 105.965, lat: 20.542,
-    image: "https://images.unsplash.com/photo-1598300056393-4afd99d9b28f?w=700&h=380&fit=crop&auto=format",
+    image: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSjIEKaFQK0EKaEZ8nONTNGqy6QE5lDBl4s_qoEmeYDYA&s=10",
     cell: {
       district: "Huyện Duy Tiên",
       location: "Các chi bộ Duy Tiên",
@@ -660,7 +662,7 @@ const PROVINCES: Province[] = [
   {
     id: "yen-bai", name: "Yên Bái", month: "7/5/1945", order: 8, year: 1945,
     lon: 104.566, lat: 21.779,
-    image: "https://images.unsplash.com/photo-1528360983277-13d401cdc186?w=700&h=380&fit=crop&auto=format",
+    image: "https://media-cdn-v2.laodong.vn/Storage/NewsPortal/2021/4/1/894962/FB_IMG_1616564530248.jpg",
     cell: {
       district: "Thị xã Yên Bái",
       location: "Thị xã Yên Bái",
@@ -681,7 +683,7 @@ const PROVINCES: Province[] = [
   {
     id: "phu-yen", name: "Phú Yên", month: "5/10/1930", order: 38, year: 1930,
     lon: 109.053, lat: 13.165,
-    image: "https://images.unsplash.com/photo-1559181567-c3190100191e?w=700&h=380&fit=crop&auto=format",
+    image: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQ58Vh_zjdAio9p40DgUI_8dlDhi7MpMpG-K8ijJ0mkrw&s=10",
     cell: {
       district: "Huyện Đồng Xuân",
       location: "Xóm Đồng Bé, thôn Phước Long",
@@ -699,10 +701,11 @@ const PROVINCES: Province[] = [
       ],
     },
   },
+  
   {
     id: "ninh-thuan", name: "Ninh Thuận", month: "6/1945", order: 44, year: 1945,
     lon: 108.867, lat: 11.706,
-    image: "https://images.unsplash.com/photo-1506905925346-21bda4d32df4?w=700&h=380&fit=crop&auto=format",
+    image: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcR2J196V4oRL0mA7sEGLomMmdYlpACKegmoVK_fc5FAjw&s=10",
     cell: {
       district: "Tỉnh Ninh Thuận",
       location: "Tỉnh ủy lâm thời",
@@ -723,7 +726,7 @@ const PROVINCES: Province[] = [
   {
     id: "binh-thuan", name: "Bình Thuận", month: "Cuối 1930", order: 47, year: 1930,
     lon: 108.044, lat: 11.12,
-    image: "https://images.unsplash.com/photo-1558618666-fcd25c85cd64?w=700&h=380&fit=crop&auto=format",
+    image: "https://cdn-media.sforum.vn/storage/app/media/ctvseo_MH/%E1%BA%A3nh%20%C4%91%E1%BA%B9p%20b%C3%ACnh%20thu%E1%BA%ADn/anh-dep-binh-thuan-thumb.jpg",
     cell: {
       district: "Làng Tam Tân",
       location: "Dốc Ông Bằng",
@@ -744,7 +747,7 @@ const PROVINCES: Province[] = [
   {
     id: "khanh-hoa", name: "Khánh Hòa", month: "24/2/1930", order: 40, year: 1930,
     lon: 109.023, lat: 12.334,
-    image: "https://images.unsplash.com/photo-1599571234909-29ed5d1321d6?w=700&h=380&fit=crop&auto=format",
+    image: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRlkP0rtCciKQe2vhxP9h2Ox2QqTLuCD6jkhZOiKsuk9Q&s=10",
     cell: {
       district: "Thị xã Nha Trang",
       location: "Trường Pháp - Việt Nha Trang",
@@ -765,7 +768,7 @@ const PROVINCES: Province[] = [
   {
     id: "da-nang", name: "Đà Nẵng", month: "28/3/1930", order: 32, year: 1930,
     lon: 108.057, lat: 16.069,
-    image: "https://images.unsplash.com/photo-1566417713940-fe7c737a9ef2?w=700&h=380&fit=crop&auto=format",
+    image: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQofsl-xLNrySt_db-0AzVfAceZNranvk9pEanUCuAuww&s=10 ",
     cell: {
       district: "Thành phố Đà Nẵng",
       location: "Chi bộ Đà Nẵng (trong Đảng bộ Quảng Nam)",
@@ -786,7 +789,7 @@ const PROVINCES: Province[] = [
   {
     id: "kon-tum", name: "Kon Tum", month: "25/9/1930", order: 35, year: 1930,
     lon: 107.876, lat: 14.648,
-    image: "https://images.unsplash.com/photo-1548534612-5e618851b7e3?w=700&h=380&fit=crop&auto=format",
+    image: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTH5vT41iiZ9i2Nw7BBHQJmvB1rCqZrJveLVMie8GjtMQ&s=10",
     cell: {
       district: "Thị xã Kon Tum",
       location: "Nhà lao Kon Tum",
@@ -807,7 +810,7 @@ const PROVINCES: Province[] = [
   {
     id: "gia-lai", name: "Gia Lai", month: "1/10/1945", order: 37, year: 1945,
     lon: 108.239, lat: 13.798,
-    image: "https://images.unsplash.com/photo-1559592413-7cec4d0cae2b?w=700&h=380&fit=crop&auto=format",
+    image: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQg3Wp_Q-HVBL0xXMR2E5zaK8WED2ySNp3sqH5cNRFyMw&s=10",
     cell: {
       district: "Thị xã Pleiku",
       location: "Trường Tiểu học Việt - Pháp",
@@ -828,7 +831,7 @@ const PROVINCES: Province[] = [
   {
     id: "dak-lak", name: "Đắk Lắk", month: "23/11/1940", order: 39, year: 1940,
     lon: 108.205, lat: 12.826,
-    image: "https://images.unsplash.com/photo-1583417319070-4a69db38a482?w=700&h=380&fit=crop&auto=format",
+    image: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcS2ofgxYwXTPDb45sQeNXsmNbqUJunMWos79aE8VFRecA&s=10",
     cell: {
       district: "Thị xã Buôn Ma Thuột",
       location: "Nhà đày Buôn Ma Thuột",
@@ -847,9 +850,9 @@ const PROVINCES: Province[] = [
     },
   },
   {
-    id: "dak-nong", name: "Đắk Nông", month: "25/12/2003", order: 41, year: 2004,
+    id: "dak-nong", name: "Đắk Nông", month: "25/12/2003", order: 41, year: 2003,
     lon: 107.687, lat: 12.23,
-    image: "https://images.unsplash.com/photo-1598300056393-4afd99d9b28f?w=700&h=380&fit=crop&auto=format",
+    image: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcREb0297rowznGSpS6I3vBeyxwpURLiCMM5_uQSYUcfxQ&s=10",
     cell: {
       district: "Tỉnh Đắk Nông",
       location: "Đảng bộ tỉnh lâm thời",
@@ -870,7 +873,7 @@ const PROVINCES: Province[] = [
   {
     id: "lam-dong", name: "Lâm Đồng", month: "4/1930", order: 43, year: 1930,
     lon: 108.095, lat: 11.753,
-    image: "https://images.unsplash.com/photo-1528360983277-13d401cdc186?w=700&h=380&fit=crop&auto=format",
+    image: "https://cdn-i2.congthuong.vn/stores/news_dataimages/2023/042023/14/20/in_article/langbiang-o-dau-1024x50020230414205905.jpg?rt=20230414205906",
     cell: {
       district: "Thành phố Đà Lạt",
       location: "Khách sạn Palace, Đà Lạt",
@@ -891,7 +894,7 @@ const PROVINCES: Province[] = [
   {
     id: "quang-tri", name: "Quảng Trị", month: "11/1929", order: 30, year: 1929,
     lon: 106.929, lat: 16.748,
-    image: "https://images.unsplash.com/photo-1559181567-c3190100191e?w=700&h=380&fit=crop&auto=format",
+    image: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcShK4mkvZMb4WEvsl-1siOjw3xRiAw6MkIY0bBd5SgCbw&s=10",
     cell: {
       district: "Huyện Triệu Phong",
       location: "Đình làng An Tiêm",
@@ -912,7 +915,7 @@ const PROVINCES: Province[] = [
   {
     id: "hai-duong", name: "Hải Dương", month: "3/1930", order: 18, year: 1930,
     lon: 106.36, lat: 20.93,
-    image: "https://images.unsplash.com/photo-1506905925346-21bda4d32df4?w=700&h=380&fit=crop&auto=format",
+    image: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcS5bSYXdVHBNIrLm9VKIuMq9QFM3u2wAo14y7wagbSa3A&s=10",
     cell: {
       district: "Huyện Chí Linh",
       location: "Chi bộ Đọ Xá, xã Hoàng Tân",
@@ -933,7 +936,7 @@ const PROVINCES: Province[] = [
   {
     id: "nam-dinh", name: "Nam Định", month: "19/6/1929", order: 24, year: 1929,
     lon: 106.207, lat: 20.265,
-    image: "https://images.unsplash.com/photo-1558618666-fcd25c85cd64?w=700&h=380&fit=crop&auto=format",
+    image: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTZjuyX7VMTv9eCUARGDeOd23nluL798YtN1OyZmphT8g&s=10",
     cell: {
       district: "Thành phố Nam Định",
       location: "Vùng công nhân dệt Nam Định",
@@ -954,7 +957,7 @@ const PROVINCES: Province[] = [
   {
     id: "ninh-binh", name: "Ninh Bình", month: "24/6/1929", order: 25, year: 1929,
     lon: 105.9, lat: 20.222,
-    image: "https://images.unsplash.com/photo-1599571234909-29ed5d1321d6?w=700&h=380&fit=crop&auto=format",
+    image: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcR7onAjWFOrFmcQabgCWBPSxoE2tF1g3XvQXL5LLWi3gw&s=10",
     cell: {
       district: "Huyện Nho Quan",
       location: "Chi bộ Lũ Phong",
@@ -975,7 +978,7 @@ const PROVINCES: Province[] = [
   {
     id: "thai-binh", name: "Thái Bình", month: "6/1929", order: 23, year: 1929,
     lon: 106.387, lat: 20.507,
-    image: "https://images.unsplash.com/photo-1566417713940-fe7c737a9ef2?w=700&h=380&fit=crop&auto=format",
+    image: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcR0CGq6YMsNXP1jYyTNeqxcWZnLagcX3BcuIs8aJjGKeg&s=10",
     cell: {
       district: "Thành phố Thái Bình",
       location: "Phố Lê Lợi (phố Duypíchkê xưa)",
@@ -996,7 +999,7 @@ const PROVINCES: Province[] = [
   {
     id: "vinh-phuc", name: "Vĩnh Phúc", month: "1938", order: 11, year: 1938,
     lon: 105.557, lat: 21.362,
-    image: "https://images.unsplash.com/photo-1548534612-5e618851b7e3?w=700&h=380&fit=crop&auto=format",
+    image: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQR8jCEF765IvzU_ofiESTK6NArsjvsWSjcZoJBC2IJeQ&s=10",
     cell: {
       district: "Huyện Vĩnh Tường",
       location: "Làng Vũ Di",
@@ -1017,7 +1020,7 @@ const PROVINCES: Province[] = [
   {
     id: "son-la", name: "Sơn La", month: "10/1946", order: 14, year: 1946,
     lon: 104.071, lat: 21.195,
-    image: "https://images.unsplash.com/photo-1559592413-7cec4d0cae2b?w=700&h=380&fit=crop&auto=format",
+    image: "https://cdn.tcdulichtphcm.vn/upload/2-2024/images/2024-04-10/1712716468-untitled-1.jpg",
     cell: {
       district: "Huyện Mai Sơn",
       location: "Di tích Cây Me, bản Hát Lót",
@@ -1038,7 +1041,7 @@ const PROVINCES: Province[] = [
   {
     id: "hoa-binh", name: "Hòa Bình", month: "1/1945", order: 21, year: 1945,
     lon: 105.342, lat: 20.687,
-    image: "https://images.unsplash.com/photo-1583417319070-4a69db38a482?w=700&h=380&fit=crop&auto=format",
+    image: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTsCpd7BZ4L4ig4xjjiQB1KGdh_GxyJxyFpPfk8iZuFGA&s=10",
     cell: {
       district: "Tỉnh Hòa Bình",
       location: "Ban Cán sự Đảng tỉnh",
@@ -1059,7 +1062,7 @@ const PROVINCES: Province[] = [
   {
     id: "dien-bien", name: "Điện Biên", month: "12/1949", order: 9, year: 1949,
     lon: 103.022, lat: 21.71,
-    image: "https://images.unsplash.com/photo-1598300056393-4afd99d9b28f?w=700&h=380&fit=crop&auto=format",
+    image: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTirN-eCCcf_EsAMCNJnsfGc31clze3ABrFGzWsMB_xow&s=10",
     cell: {
       district: "Huyện Than Uyên (khi đó thuộc Yên Bái)",
       location: "Bản Lướt, xã Mường Kim",
@@ -1080,7 +1083,7 @@ const PROVINCES: Province[] = [
   {
     id: "phu-tho", name: "Phú Thọ", month: "Cuối 1939", order: 13, year: 1939,
     lon: 105.114, lat: 21.321,
-    image: "https://images.unsplash.com/photo-1528360983277-13d401cdc186?w=700&h=380&fit=crop&auto=format",
+    image: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQH4xtsULIig8sMIH97Vu2hTUsNtJDclmaRnfeFeCvZFA&s=10",
     cell: {
       district: "Huyện Cẩm Khê, Thanh Ba, Phù Ninh",
       location: "4 chi bộ hạt giống",
@@ -1101,7 +1104,7 @@ const PROVINCES: Province[] = [
   {
     id: "quang-binh", name: "Quảng Bình", month: "12/1/1931", order: 29, year: 1931,
     lon: 106.29, lat: 17.534,
-    image: "https://images.unsplash.com/photo-1559181567-c3190100191e?w=700&h=380&fit=crop&auto=format",
+    image: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQgku4l-vFk5RhpLn0DVyRco7fyeC72X8vCwTdw2VYviQ&s=10",
     cell: {
       district: "Huyện Tuyên Hóa",
       location: "Bãi Đức",
@@ -1122,7 +1125,7 @@ const PROVINCES: Province[] = [
   {
     id: "soc-trang", name: "Sóc Trăng", month: "6/1930", order: 61, year: 1930,
     lon: 105.921, lat: 9.559,
-    image: "https://images.unsplash.com/photo-1506905925346-21bda4d32df4?w=700&h=380&fit=crop&auto=format",
+    image: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTJ-HKRFuJ8JxedRE2bg6HvEV3JwFKPaZ5ep8dn9aFvUQ&s=10",
     cell: {
       district: "Khu vực Mỹ Quới",
       location: "Miếu Bà Chúa Xứ Mỹ Đông",
@@ -1143,7 +1146,7 @@ const PROVINCES: Province[] = [
   {
     id: "tay-ninh", name: "Tây Ninh", month: "1930", order: 45, year: 1930,
     lon: 106.16, lat: 11.405,
-    image: "https://images.unsplash.com/photo-1558618666-fcd25c85cd64?w=700&h=380&fit=crop&auto=format",
+    image: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTMh4AVZXmXcl9YSdjpkdhIuCoLex5E3x3a2dP5n0B8kw&s=10",
     cell: {
       district: "Huyện Châu Thành",
       location: "Giồng Nần, ấp Long Đại",
@@ -1164,7 +1167,7 @@ const PROVINCES: Province[] = [
   {
     id: "tra-vinh", name: "Trà Vinh", month: "15/3/1930", order: 59, year: 1930,
     lon: 106.314, lat: 9.799,
-    image: "https://images.unsplash.com/photo-1599571234909-29ed5d1321d6?w=700&h=380&fit=crop&auto=format",
+    image: "https://cdn-media.sforum.vn/storage/app/media/ctvseo_MH/%E1%BA%A3nh%20%C4%91%E1%BA%B9p%20Tr%C3%A0%20Vinh/anh-dep-tra-vinh-3.jpg",
     cell: {
       district: "Huyện Càng Long",
       location: "Nhà ông Nguyễn Phát Diệm, ấp 3, xã An Trường",
@@ -1185,7 +1188,7 @@ const PROVINCES: Province[] = [
   {
     id: "hau-giang", name: "Hậu Giang", month: "2004", order: 60, year: 2004,
     lon: 105.623, lat: 9.785,
-    image: "https://images.unsplash.com/photo-1566417713940-fe7c737a9ef2?w=700&h=380&fit=crop&auto=format",
+    image: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRtsCgQ8u0efiZTDDT0X7ckIGjLRjF2rA0twd-Zi2HEog&s=10",
     cell: {
       district: "Tỉnh Hậu Giang",
       location: "Tách ra từ Cần Thơ",
@@ -1206,7 +1209,7 @@ const PROVINCES: Province[] = [
   {
     id: "kien-giang", name: "Kiên Giang", month: "Cuối 1932", order: 58, year: 1932,
     lon: 105.043, lat: 9.976,
-    image: "https://images.unsplash.com/photo-1548534612-5e618851b7e3?w=700&h=380&fit=crop&auto=format",
+    image: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQijDEELtHtzih8lEjEX2vLPYkW9l6M0vra86dl3mgwTA&s=10",
     cell: {
       district: "Huyện Vĩnh Thuận (khu vực Chắc Băng)",
       location: "Ranh Hạt, ấp Ranh Hạt, xã Vĩnh Thuận",
@@ -1227,7 +1230,7 @@ const PROVINCES: Province[] = [
   {
     id: "ba-ria-vung-tau", name: "Bà Rịa - Vũng Tàu", month: "2/1934", order: 51, year: 1934,
     lon: 107.283, lat: 10.588,
-    image: "https://images.unsplash.com/photo-1559592413-7cec4d0cae2b?w=700&h=380&fit=crop&auto=format",
+    image: "https://bvhttdl.gov.vn/uploads/oldscontents/20231218105904947/1812brvt-1702871800293-17028718014461631292099.jpg",
     cell: {
       district: "Xã Phước Hải (nay Đất Đỏ)",
       location: "Nhà ông Trần Bá Thiên, ấp Hải Trung",
@@ -1248,7 +1251,7 @@ const PROVINCES: Province[] = [
   {
     id: "binh-duong", name: "Bình Dương", month: "1/1930", order: 46, year: 1930,
     lon: 106.657, lat: 11.218,
-    image: "https://images.unsplash.com/photo-1583417319070-4a69db38a482?w=700&h=380&fit=crop&auto=format",
+    image: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQ5M_eyR2uwFhYTBRiNo633pmdeDUkSsknVeeHr0GTJ3A&s=10",
     cell: {
       district: "Thị xã Dĩ An",
       location: "Đề-pô xe lửa Dĩ An",
@@ -1269,7 +1272,7 @@ const PROVINCES: Province[] = [
   {
     id: "binh-phuoc", name: "Bình Phước", month: "28/10/1929", order: 42, year: 1929,
     lon: 106.907, lat: 11.756,
-    image: "https://images.unsplash.com/photo-1598300056393-4afd99d9b28f?w=700&h=380&fit=crop&auto=format",
+    image: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcShsXyoBqfV346Wk3E4_Lht2wVM907FBhDsivZqrk4APg&s=10",
     cell: {
       district: "Đồn điền cao su Phú Riềng",
       location: "Nay xã Thuận Phú, huyện Đồng Phú",
@@ -1290,7 +1293,7 @@ const PROVINCES: Province[] = [
   {
     id: "dong-nai", name: "Đồng Nai", month: "2/1935", order: 48, year: 1935,
     lon: 107.181, lat: 11.059,
-    image: "https://images.unsplash.com/photo-1528360983277-13d401cdc186?w=700&h=380&fit=crop&auto=format",
+    image: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQluTaB8i0nP-nLBytDVzwUYW6ZcEBuRfgQUFBIu_USYQ&s=10",
     cell: {
       district: "Làng Tân Triều Đông",
       location: "Nhà ông Huỳnh Văn Ngọc, ấp Long Hòa",
@@ -1311,7 +1314,7 @@ const PROVINCES: Province[] = [
   {
     id: "ca-mau", name: "Cà Mau", month: "1/1930", order: 63, year: 1930,
     lon: 105.039, lat: 9.053,
-    image: "https://images.unsplash.com/photo-1559181567-c3190100191e?w=700&h=380&fit=crop&auto=format",
+    image: "https://www.vietourist.com.vn/public/frontend/uploads/kceditor/images/fdfnhgnhjh-min.jpg",
     cell: {
       district: "Thị trấn Cà Mau",
       location: "Thị trấn Cà Mau",
@@ -1332,7 +1335,7 @@ const PROVINCES: Province[] = [
   {
     id: "bac-lieu", name: "Bạc Liêu", month: "2/1930", order: 62, year: 1930,
     lon: 105.485, lat: 9.312,
-    image: "https://images.unsplash.com/photo-1506905925346-21bda4d32df4?w=700&h=380&fit=crop&auto=format",
+    image: "https://www.congtubaclieu.com.vn/wp-content/uploads/sites/86/2025/04/IMG_4564-2200x1200.jpg",
     cell: {
       district: "Huyện Đông Hải",
       location: "Làng Phong Thạnh (nay xã Long Điền)",
@@ -1353,7 +1356,7 @@ const PROVINCES: Province[] = [
   {
     id: "ha-giang", name: "Hà Giang", month: "25/12/1945", order: 1, year: 1945,
     lon: 104.977, lat: 22.768,
-    image: "https://images.unsplash.com/photo-1558618666-fcd25c85cd64?w=700&h=380&fit=crop&auto=format",
+    image: "https://owa.bestprice.vn/images/articles/uploads/15-dia-diem-du-lich-ha-giang-check-in-dep-quen-loi-ve-60659761db9cc.jpg",
     cell: {
       district: "Tỉnh Hà Giang",
       location: "Đảng bộ tỉnh",
@@ -1375,6 +1378,1069 @@ const PROVINCES: Province[] = [
 
 // Sort by narrative order (north → south sweep) once, used everywhere below.
 PROVINCES.sort((a, b) => a.order - b.order);
+
+// Parses the free-text Vietnamese founding date (cell.date, e.g. "Cuối tháng 11 năm 1929",
+// "23 tháng 2 năm 1930", "Giữa năm 1933 (15/6/1933)") into a sortable day-resolution number.
+// Falls back to the coarse `year` field when no day/month can be extracted.
+function parseVNDateRank(text: string, fallbackYear: number): number {
+  const paren = text.match(/\((\d{1,2})\/(\d{1,2})\/(\d{4})\)/);
+  if (paren) return Number(paren[3]) * 372 + Number(paren[2]) * 31 + Number(paren[1]);
+
+  const slash = text.match(/(\d{1,2})\/(\d{1,2})\/(\d{4})/);
+  if (slash) return Number(slash[3]) * 372 + Number(slash[2]) * 31 + Number(slash[1]);
+
+  const fullDate = text.match(/(\d{1,2})\s*th[aá]ng\s*(\d{1,2})\s*(?:năm)?\s*(\d{4})/i);
+  if (fullDate) return Number(fullDate[3]) * 372 + Number(fullDate[2]) * 31 + Number(fullDate[1]);
+
+  const monthOnly = text.match(/th[aá]ng\s*(\d{1,2})\s*(?:năm)?\s*(\d{4})/i);
+  if (monthOnly) {
+    const day = /cuối/i.test(text) ? 25 : /đầu/i.test(text) ? 5 : 15;
+    return Number(monthOnly[2]) * 372 + Number(monthOnly[1]) * 31 + day;
+  }
+
+  const yearOnly = text.match(/(\d{4})/);
+  if (yearOnly) {
+    const month = /cuối/i.test(text) ? 11 : /đầu/i.test(text) ? 2 : 6;
+    return Number(yearOnly[1]) * 372 + month * 31 + 15;
+  }
+
+  return fallbackYear * 372 + 6 * 31 + 15;
+}
+
+// Chronological sequence (earliest chi bộ first) — drives autoplay and prev/next navigation.
+const PROVINCES_CHRONO = [...PROVINCES]
+  .map((p) => ({ p, rank: parseVNDateRank(p.cell.date, p.year) }))
+  .sort((a, b) => a.rank - b.rank || a.p.order - b.p.order)
+  .map(({ p }) => p);
+
+// ── Regional grouping (GSO 6-region classification, north → south) ────────────
+
+const REGION_ORDER = [
+  "Trung du & miền núi phía Bắc",
+  "Đồng bằng sông Hồng",
+  "Bắc Trung Bộ & Duyên hải miền Trung",
+  "Tây Nguyên",
+  "Đông Nam Bộ",
+  "Đồng bằng sông Cửu Long",
+] as const;
+
+const REGION_MAP: Record<string, (typeof REGION_ORDER)[number]> = {
+  "ha-giang": "Trung du & miền núi phía Bắc", "cao-bang": "Trung du & miền núi phía Bắc",
+  "bac-kan": "Trung du & miền núi phía Bắc", "tuyen-quang": "Trung du & miền núi phía Bắc",
+  "lao-cai": "Trung du & miền núi phía Bắc", "yen-bai": "Trung du & miền núi phía Bắc",
+  "thai-nguyen": "Trung du & miền núi phía Bắc", "lang-son": "Trung du & miền núi phía Bắc",
+  "bac-giang": "Trung du & miền núi phía Bắc", "phu-tho": "Trung du & miền núi phía Bắc",
+  "dien-bien": "Trung du & miền núi phía Bắc", "lai-chau": "Trung du & miền núi phía Bắc",
+  "son-la": "Trung du & miền núi phía Bắc", "hoa-binh": "Trung du & miền núi phía Bắc",
+
+  "ha-noi": "Đồng bằng sông Hồng", "vinh-phuc": "Đồng bằng sông Hồng",
+  "bac-ninh": "Đồng bằng sông Hồng", "quang-ninh": "Đồng bằng sông Hồng",
+  "hai-duong": "Đồng bằng sông Hồng", "hai-phong": "Đồng bằng sông Hồng",
+  "hung-yen": "Đồng bằng sông Hồng", "thai-binh": "Đồng bằng sông Hồng",
+  "ha-nam": "Đồng bằng sông Hồng", "nam-dinh": "Đồng bằng sông Hồng",
+  "ninh-binh": "Đồng bằng sông Hồng",
+
+  "thanh-hoa": "Bắc Trung Bộ & Duyên hải miền Trung", "nghe-an": "Bắc Trung Bộ & Duyên hải miền Trung",
+  "ha-tinh": "Bắc Trung Bộ & Duyên hải miền Trung", "quang-binh": "Bắc Trung Bộ & Duyên hải miền Trung",
+  "quang-tri": "Bắc Trung Bộ & Duyên hải miền Trung", "hue": "Bắc Trung Bộ & Duyên hải miền Trung",
+  "da-nang": "Bắc Trung Bộ & Duyên hải miền Trung", "quang-nam": "Bắc Trung Bộ & Duyên hải miền Trung",
+  "quang-ngai": "Bắc Trung Bộ & Duyên hải miền Trung", "binh-dinh": "Bắc Trung Bộ & Duyên hải miền Trung",
+  "phu-yen": "Bắc Trung Bộ & Duyên hải miền Trung", "khanh-hoa": "Bắc Trung Bộ & Duyên hải miền Trung",
+  "ninh-thuan": "Bắc Trung Bộ & Duyên hải miền Trung", "binh-thuan": "Bắc Trung Bộ & Duyên hải miền Trung",
+
+  "kon-tum": "Tây Nguyên", "gia-lai": "Tây Nguyên", "dak-lak": "Tây Nguyên",
+  "dak-nong": "Tây Nguyên", "lam-dong": "Tây Nguyên",
+
+  "sai-gon": "Đông Nam Bộ", "ba-ria-vung-tau": "Đông Nam Bộ", "binh-duong": "Đông Nam Bộ",
+  "binh-phuoc": "Đông Nam Bộ", "dong-nai": "Đông Nam Bộ", "tay-ninh": "Đông Nam Bộ",
+
+  "long-an": "Đồng bằng sông Cửu Long", "my-tho": "Đồng bằng sông Cửu Long",
+  "ben-tre": "Đồng bằng sông Cửu Long", "vinh-long": "Đồng bằng sông Cửu Long",
+  "tra-vinh": "Đồng bằng sông Cửu Long", "can-tho": "Đồng bằng sông Cửu Long",
+  "soc-trang": "Đồng bằng sông Cửu Long", "an-giang": "Đồng bằng sông Cửu Long",
+  "kien-giang": "Đồng bằng sông Cửu Long", "dong-thap": "Đồng bằng sông Cửu Long",
+  "hau-giang": "Đồng bằng sông Cửu Long", "bac-lieu": "Đồng bằng sông Cửu Long",
+  "ca-mau": "Đồng bằng sông Cửu Long",
+};
+
+// One representative province photo per region — used to turn the region
+// ranking into an image gallery instead of a bare bar chart.
+const REGION_HERO: Record<(typeof REGION_ORDER)[number], string> = {
+  "Trung du & miền núi phía Bắc": "cao-bang",
+  "Đồng bằng sông Hồng": "ninh-binh",
+  "Bắc Trung Bộ & Duyên hải miền Trung": "hue",
+  "Tây Nguyên": "dak-lak",
+  "Đông Nam Bộ": "sai-gon",
+  "Đồng bằng sông Cửu Long": "can-tho",
+};
+
+// ── Stats Overview ────────────────────────────────────────────────────────────
+
+function StatTile({
+  value, label, sub, icon: Icon, color, image, imageAlt,
+}: {
+  value: string; label: string; sub?: string;
+  icon: ComponentType<{ size?: number; color?: string }>; color: string;
+  image?: string; imageAlt?: string;
+}) {
+  return (
+    <motion.div whileHover={{ y: -5 }} transition={{ duration: 0.25 }}
+      className="group relative px-6 py-8 overflow-hidden" style={{ border: "1px solid #3C2E1C", borderRadius: "2px", background: "rgba(255,255,255,0.015)" }}>
+      {image && (
+        <>
+          <img src={image} alt={imageAlt ?? ""} loading="lazy"
+            className="absolute inset-0 w-full h-full object-cover transition-transform duration-500 group-hover:scale-110"
+            style={{ filter: "sepia(0.6) contrast(1.05) brightness(0.35)" }} />
+          <div className="absolute inset-0" style={{
+            background: "linear-gradient(to top, rgba(23,16,8,0.97), rgba(23,16,8,0.75) 55%, rgba(23,16,8,0.55))",
+          }} />
+        </>
+      )}
+      <div className="absolute top-0 left-0 right-0 animate-pulse-glow" style={{ height: "3px", background: color, "--glow-color": `${color}88` } as CSSProperties} />
+      <div className="relative mb-5 flex items-center justify-center flex-shrink-0 rounded-full transition-transform duration-300 group-hover:scale-110"
+        style={{ width: "44px", height: "44px", background: "rgba(255,255,255,0.04)", border: `1px solid ${color}55` }}>
+        <Icon size={20} color={color} />
+      </div>
+      <div className="relative" style={{ fontFamily: "Playfair Display", fontSize: "clamp(30px,3.6vw,42px)", fontWeight: 800, color: "#F0E6C8" }}>
+        {value}
+      </div>
+      <div className="relative mt-2.5" style={{ fontFamily: "Be Vietnam Pro", fontSize: "13px", color: "#A08C6E", letterSpacing: "0.02em" }}>
+        {label}
+      </div>
+      {sub && (
+        <div className="relative mt-1.5" style={{ fontFamily: "Be Vietnam Pro", fontSize: "12px", color: "#5E4830" }}>
+          {sub}
+        </div>
+      )}
+    </motion.div>
+  );
+}
+
+function EraLegend() {
+  return (
+    <div className="flex items-center gap-4">
+      <div className="flex items-center gap-1.5">
+        <div className="w-2 h-2 rounded-full" style={{ background: ERA_COLORS.early.solid }} />
+        <span style={{ fontFamily: "Be Vietnam Pro", fontSize: "11.5px", color: "#7C6248" }}>1929–1930</span>
+      </div>
+      <div className="flex items-center gap-1.5">
+        <div className="w-2 h-2 rounded-full" style={{ background: ERA_COLORS.later.solid }} />
+        <span style={{ fontFamily: "Be Vietnam Pro", fontSize: "11.5px", color: "#7C6248" }}>Sau 1930</span>
+      </div>
+    </div>
+  );
+}
+
+// Đảng viên qua các mốc — số liệu công bố chính thức tại từng thời điểm/kỳ Đại hội.
+// Nguồn: Báo Quân đội nhân dân (1930, 1945); Văn kiện Đại hội II (1951), IV (1976), VI (1986), XIII (2021).
+interface MembershipPoint { year: number; count: number; label: string; short: string }
+const MEMBERSHIP_GROWTH: MembershipPoint[] = [
+  { year: 1930, count: 565, label: "Vừa hợp nhất thành Đảng Cộng sản Việt Nam", short: "Vừa hợp nhất" },
+  { year: 1945, count: 5000, label: "Trước Tổng khởi nghĩa Cách mạng Tháng Tám", short: "Trước CMT8" },
+  { year: 1951, count: 766349, label: "Đại hội II — đổi tên Đảng Lao động Việt Nam", short: "Đại hội II" },
+  { year: 1976, count: 1553500, label: "Sau ngày đất nước thống nhất", short: "Thống nhất đất nước" },
+  { year: 1986, count: 1900000, label: "Đại hội VI — mở đầu công cuộc Đổi mới", short: "Đại hội VI" },
+  { year: 2021, count: 5300000, label: "Đại hội XIII", short: "Đại hội XIII" },
+];
+
+function formatMembers(n: number): string {
+  if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(1).replace(/\.0$/, "")} triệu`;
+  return n.toLocaleString("vi-VN");
+}
+
+// One representative province photo per milestone — decorative backdrop, not a
+// literal depiction of the event (Party milestones aren't tied to one province).
+const MEMBERSHIP_HERO: Record<number, string> = {
+  1930: "ha-tinh",
+  1945: "gia-lai",
+  1951: "tuyen-quang",
+  1976: "sai-gon",
+  1986: "hai-phong",
+  2021: "da-nang",
+};
+
+// 5-year periods — replaces a bare per-year chart (mostly-empty bars after 1930's wave)
+// with a shape that reads cleanly at a glance.
+const PERIODS = [
+  { label: "1929–1930", from: 1929, to: 1930 },
+  { label: "1931–1935", from: 1931, to: 1935 },
+  { label: "1936–1940", from: 1936, to: 1940 },
+  { label: "1941–1945", from: 1941, to: 1945 },
+  { label: "1946–1949", from: 1946, to: 1949 },
+] as const;
+
+// One representative province photo per period — turns the period bar chart
+// into an image strip instead of a bare chart.
+const PERIOD_HERO: Record<(typeof PERIODS)[number]["label"], string> = {
+  "1929–1930": "quang-ninh",
+  "1931–1935": "ba-ria-vung-tau",
+  "1936–1940": "tuyen-quang",
+  "1941–1945": "ha-giang",
+  "1946–1949": "dien-bien",
+};
+
+function StatsSection({ provinces }: { provinces: Province[] }) {
+  const stats = useMemo(() => {
+    const totalCount = provinces.length;
+    const early1930Count = provinces.filter((p) => p.year <= 1930).length;
+    const pct = Math.round((early1930Count / totalCount) * 100);
+    const earliestYear = Math.min(...provinces.map((p) => p.year));
+    const latestRealYear = Math.max(...provinces.filter((p) => p.year < 2000).map((p) => p.year));
+
+    const provinceById = new Map(provinces.map((p) => [p.id, p]));
+
+    const periodData = PERIODS.map((p) => ({
+      label: p.label,
+      count: provinces.filter((pr) => pr.year >= p.from && pr.year <= p.to).length,
+      isEarly: p.to <= 1930,
+      hero: provinceById.get(PERIOD_HERO[p.label])!,
+    }));
+
+    const outlierCount = provinces.filter((p) => p.year >= 2000).length;
+
+    const buckets = Object.fromEntries(REGION_ORDER.map((r) => [r, { early: 0, later: 0 }])) as Record<
+      (typeof REGION_ORDER)[number], { early: number; later: number }
+    >;
+    provinces.forEach((p) => {
+      const region = REGION_MAP[p.id];
+      if (!region) return;
+      if (p.year <= 1930) buckets[region].early++; else buckets[region].later++;
+    });
+    const regionData = REGION_ORDER.map((region) => ({
+      region, ...buckets[region], total: buckets[region].early + buckets[region].later,
+    }))
+      .map((r) => ({ ...r, pct: Math.round((r.early / r.total) * 100), hero: provinceById.get(REGION_HERO[r.region])! }))
+      .sort((a, b) => b.pct - a.pct);
+
+    const leadingRegion = regionData[0];
+    const laggingRegion = regionData[regionData.length - 1];
+    const gapPct = leadingRegion.pct - laggingRegion.pct;
+
+    const membershipData = MEMBERSHIP_GROWTH.map((d) => ({
+      ...d, hero: provinceById.get(MEMBERSHIP_HERO[d.year])!,
+    }));
+
+    return {
+      totalCount, early1930Count, pct, earliestYear, latestRealYear, periodData, outlierCount,
+      regionData, leadingRegion, laggingRegion, gapPct, membershipData,
+    };
+  }, [provinces]);
+
+  return (
+    <section id="stats" className="relative py-28 px-6" style={{ borderTop: "1px solid #2A1F13" }}>
+      <div className="max-w-6xl mx-auto">
+        <motion.div initial={{ opacity: 0, y: 24 }} whileInView={{ opacity: 1, y: 0 }}
+          transition={{ duration: 1 }} viewport={{ once: true, amount: 0.4 }} className="text-center mb-16">
+          <div className="mb-6 flex items-center justify-center gap-4">
+            <div className="h-px w-12 bg-[#C41E3A]/60" />
+            <span style={{ fontFamily: "Be Vietnam Pro", fontSize: "11px", letterSpacing: "0.4em", textTransform: "uppercase", color: "#C9A84C" }}>
+              So sánh vùng miền
+            </span>
+            <div className="h-px w-12 bg-[#C41E3A]/60" />
+          </div>
+          <h2 className="mb-5" style={{ fontFamily: "Playfair Display", fontSize: "clamp(30px,5vw,48px)", fontWeight: 800, color: "#F0E6C8" }}>
+            Đồng Bằng Đi Trước, Núi Rừng Về Sau
+          </h2>
+          <p className="mx-auto max-w-2xl leading-relaxed" style={{ fontFamily: "Be Vietnam Pro", fontSize: "16px", color: "#8A7256" }}>
+            Nơi có nhà máy, bến cảng, đồn điền có Đảng ngay 1929–1930.
+            {" "}{stats.laggingRegion.region} phải đợi đến kháng chiến mới lần lượt có chi bộ.
+          </p>
+        </motion.div>
+
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-5 mb-24">
+          <StatTile icon={Trophy} color={ERA_COLORS.early.solid}
+            image={stats.leadingRegion.hero.image} imageAlt={stats.leadingRegion.hero.name}
+            value={`${stats.leadingRegion.pct}%`} label={`${stats.leadingRegion.region} đi đầu`}
+            sub={`${stats.leadingRegion.early}/${stats.leadingRegion.total} tỉnh có Đảng ngay 1929–1930`} />
+          <StatTile icon={Mountain} color={ERA_COLORS.later.solid}
+            image={stats.laggingRegion.hero.image} imageAlt={stats.laggingRegion.hero.name}
+            value={`${stats.laggingRegion.pct}%`} label={`${stats.laggingRegion.region} về sau`}
+            sub={`Chỉ ${stats.laggingRegion.early}/${stats.laggingRegion.total} tỉnh kịp làn sóng đầu`} />
+          <StatTile icon={Percent} color={ERA_COLORS.early.solid}
+            image={stats.periodData[0].hero.image} imageAlt={stats.periodData[0].hero.name}
+            value={`${stats.gapPct} điểm %`} label="Khoảng cách vùng miền" sub="Chênh lệch tỷ lệ lớn nhất cả nước" />
+          <StatTile icon={Clock} color={ERA_COLORS.later.solid}
+            image={stats.periodData[stats.periodData.length - 1].hero.image}
+            imageAlt={stats.periodData[stats.periodData.length - 1].hero.name}
+            value={String(stats.latestRealYear)} label="Năm muộn nhất" sub="Lai Châu, Điện Biên — gần 2 thập niên sau" />
+        </div>
+
+        <div className="mb-7 flex flex-wrap items-baseline justify-between gap-3">
+          <h3 style={{ fontFamily: "Playfair Display", fontSize: "22px", color: "#F0E6C8" }}>
+            Số tỉnh lập chi bộ theo giai đoạn
+          </h3>
+          <EraLegend />
+        </div>
+        <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
+          {stats.periodData.map((d, i) => (
+            <motion.div key={d.label} initial={{ opacity: 0, scale: 0.94 }} whileInView={{ opacity: 1, scale: 1 }}
+              whileHover={{ y: -5 }} transition={{ duration: 0.5, delay: (i % 6) * 0.05 }} viewport={{ once: true, amount: 0.4 }}
+              className="group relative overflow-hidden"
+              style={{ border: "1px solid #3C2E1C", borderRadius: "2px", aspectRatio: "4 / 3" }}>
+              <img src={d.hero.image} alt={d.hero.name} loading="lazy"
+                className="absolute inset-0 w-full h-full object-cover transition-transform duration-500 group-hover:scale-110"
+                style={{ filter: "sepia(0.6) contrast(1.05) brightness(0.5)" }} />
+              <div className="absolute inset-0" style={{
+                background: "linear-gradient(to top, rgba(23,16,8,0.96), rgba(23,16,8,0.2) 60%, rgba(23,16,8,0.05))",
+              }} />
+              <div className="absolute inset-x-0 bottom-0 p-4">
+                <div style={{
+                  fontFamily: "Playfair Display", fontSize: "34px", fontWeight: 800,
+                  color: d.isEarly ? ERA_COLORS.early.solid : ERA_COLORS.later.solid,
+                }}>
+                  {d.count}
+                </div>
+                <div style={{ fontFamily: "Be Vietnam Pro", fontSize: "14px", color: "#F0E6C8" }}>{d.label}</div>
+                <div style={{ fontFamily: "Be Vietnam Pro", fontSize: "11.5px", color: "#A08C6E", marginTop: "3px" }}>
+                  {d.hero.name}
+                </div>
+              </div>
+            </motion.div>
+          ))}
+        </div>
+        {stats.outlierCount > 0 && (
+          <p className="mt-4 text-center" style={{ fontFamily: "Be Vietnam Pro", fontSize: "11px", color: "#5E4830" }}>
+            * Không tính {stats.outlierCount} tỉnh tách sau 2000 (Đắk Nông, Hậu Giang) — mốc tách tỉnh hành chính, không phải ngày lập chi bộ.
+          </p>
+        )}
+
+        <div className="mt-24 mb-7">
+          <h3 style={{ fontFamily: "Playfair Display", fontSize: "22px", color: "#F0E6C8" }}>
+            Xếp hạng vùng miền — ai đi trước, ai theo sau
+          </h3>
+        </div>
+        <div className="grid grid-cols-2 md:grid-cols-3 gap-5">
+          {stats.regionData.map((r, i) => (
+            <motion.div key={r.region} initial={{ opacity: 0, scale: 0.94 }} whileInView={{ opacity: 1, scale: 1 }}
+              whileHover={{ y: -5 }} transition={{ duration: 0.5, delay: (i % 6) * 0.05 }} viewport={{ once: true, amount: 0.4 }}
+              className="group relative overflow-hidden"
+              style={{ border: "1px solid #3C2E1C", borderRadius: "2px", aspectRatio: "4 / 5" }}>
+              <img src={r.hero.image} alt={r.hero.name} loading="lazy"
+                className="absolute inset-0 w-full h-full object-cover transition-transform duration-500 group-hover:scale-110"
+                style={{ filter: "sepia(0.6) contrast(1.05) brightness(0.55)" }} />
+              <div className="absolute inset-0" style={{
+                background: "linear-gradient(to top, rgba(23,16,8,0.96), rgba(23,16,8,0.25) 60%, rgba(23,16,8,0.05))",
+              }} />
+              <div className="absolute inset-x-0 bottom-0 p-5">
+                <div style={{
+                  fontFamily: "Playfair Display", fontSize: "clamp(30px,4vw,42px)", fontWeight: 800,
+                  color: r.pct >= 50 ? ERA_COLORS.early.solid : ERA_COLORS.later.solid,
+                }}>
+                  {r.pct}%
+                </div>
+                <div style={{ fontFamily: "Playfair Display", fontSize: "18px", color: "#F0E6C8", lineHeight: 1.3 }}>
+                  {r.region}
+                </div>
+                <div style={{ fontFamily: "Be Vietnam Pro", fontSize: "12px", color: "#A08C6E", marginTop: "5px" }}>
+                  {r.hero.name} · {r.early}/{r.total} tỉnh 1929–30
+                </div>
+              </div>
+            </motion.div>
+          ))}
+        </div>
+
+        <div className="mt-24 mb-7">
+          <h3 style={{ fontFamily: "Playfair Display", fontSize: "22px", color: "#F0E6C8" }}>
+            Đảng viên qua các mốc lịch sử
+          </h3>
+        </div>
+        <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
+          {stats.membershipData.map((d, i) => (
+            <motion.div key={d.year} initial={{ opacity: 0, scale: 0.94 }} whileInView={{ opacity: 1, scale: 1 }}
+              whileHover={{ y: -5 }} transition={{ duration: 0.5, delay: (i % 6) * 0.05 }} viewport={{ once: true, amount: 0.4 }}
+              className="group relative overflow-hidden"
+              style={{ border: "1px solid #3C2E1C", borderRadius: "2px", aspectRatio: "4 / 3" }}>
+              <img src={d.hero.image} alt={d.hero.name} loading="lazy"
+                className="absolute inset-0 w-full h-full object-cover transition-transform duration-500 group-hover:scale-110"
+                style={{ filter: "sepia(0.6) contrast(1.05) brightness(0.5)" }} />
+              <div className="absolute inset-0" style={{
+                background: "linear-gradient(to top, rgba(23,16,8,0.96), rgba(23,16,8,0.2) 60%, rgba(23,16,8,0.05))",
+              }} />
+              <div className="absolute inset-x-0 bottom-0 p-4">
+                <div style={{ fontFamily: "Playfair Display", fontSize: "28px", fontWeight: 800, color: ERA_COLORS.later.solid }}>
+                  {formatMembers(d.count)}
+                </div>
+                <div style={{ fontFamily: "Be Vietnam Pro", fontSize: "14px", color: "#F0E6C8" }}>{d.year}</div>
+                <div style={{ fontFamily: "Be Vietnam Pro", fontSize: "11.5px", color: "#A08C6E", marginTop: "3px" }}>
+                  {d.short}
+                </div>
+              </div>
+            </motion.div>
+          ))}
+        </div>
+        <p className="mt-4 text-center" style={{ fontFamily: "Be Vietnam Pro", fontSize: "11px", color: "#5E4830" }}>
+          * Số liệu tại các mốc công bố chính thức, ảnh minh họa mang tính biểu tượng.
+        </p>
+
+        <table className="sr-only">
+          <caption>Số đảng viên qua các mốc lịch sử</caption>
+          <thead><tr><th>Năm</th><th>Số đảng viên</th><th>Bối cảnh</th></tr></thead>
+          <tbody>
+            {MEMBERSHIP_GROWTH.map((d) => (
+              <tr key={d.year}><td>{d.year}</td><td>{d.count}</td><td>{d.label}</td></tr>
+            ))}
+          </tbody>
+        </table>
+
+        <table className="sr-only">
+          <caption>Số tỉnh lập chi bộ Đảng theo giai đoạn</caption>
+          <thead><tr><th>Giai đoạn</th><th>Số tỉnh</th></tr></thead>
+          <tbody>
+            {stats.periodData.map((d) => (<tr key={d.label}><td>{d.label}</td><td>{d.count}</td></tr>))}
+          </tbody>
+        </table>
+        <table className="sr-only">
+          <caption>Số tỉnh lập chi bộ Đảng theo vùng</caption>
+          <thead><tr><th>Vùng</th><th>1929–1930</th><th>Sau 1930</th><th>Tổng</th></tr></thead>
+          <tbody>
+            {stats.regionData.map((d) => (
+              <tr key={d.region}><td>{d.region}</td><td>{d.early}</td><td>{d.later}</td><td>{d.total}</td></tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  );
+}
+
+// ── Historical Figures: nhân vật xuất hiện ở nhiều tỉnh ────────────────────────
+
+interface HistoricalFigure {
+  id: string;
+  name: string;
+  callName: string; // tên gọi (từ cuối), dùng làm chữ cái viết tắt trên bia khi không có ảnh
+  years: string; // năm sinh–năm mất/hy sinh
+  role: string;
+  bio: string;
+  provinceIds: string[];
+  portrait?: string;
+}
+
+// Portrait photos sourced from Wikimedia Commons (public domain / CC-BY, verified before use).
+const HISTORICAL_FIGURES: HistoricalFigure[] = [
+  {
+    id: "nguyen-van-cu",
+    name: "Nguyễn Văn Cừ",
+    callName: "Cừ",
+    years: "1912–1941",
+    role: "Tổng Bí thư thứ 4 (1938–1940)",
+    bio: "Sinh tại Bắc Ninh, chỉ 20 ngày sau khi Đảng ra đời, ông về Mạo Khê gây dựng chi bộ vùng mỏ đầu tiên, rồi tiếp tục xây dựng cơ sở tại Hà Nội. Từng nhiều lần bị bắt giam, ông viết tác phẩm \"Tự chỉ trích\" (1939) nhìn thẳng vào sai lầm để chấn chỉnh Đảng. Từ người thợ mỏ trở thành Tổng Bí thư ở tuổi 26, ông bị Pháp xử bắn tại Hóc Môn năm 1941 cùng nhiều đồng chí sau khởi nghĩa Nam Kỳ.",
+    provinceIds: ["quang-ninh", "ha-noi"],
+    portrait: "https://upload.wikimedia.org/wikipedia/commons/b/b0/Nguyen_Van_Cu.gif",
+  },
+  {
+    id: "hoang-van-thu",
+    name: "Hoàng Văn Thụ",
+    callName: "Thụ",
+    years: "1909–1944",
+    role: "Ủy viên Thường vụ Trung ương, Bí thư Xứ ủy Bắc Kỳ",
+    bio: "Người con xứ Lạng trở về quê hương gây dựng chi bộ Thụy Hùng, rồi tiếp tục thắp lửa ở Hà Nội và Vĩnh Phúc. Bị mật thám Pháp bắt năm 1943, trước giờ bị xử bắn ông để lại câu nói nổi tiếng về con đường cách mạng của thanh niên. Ông hy sinh năm 1944 tại trường bắn Tương Mai, Hà Nội, khi mới 35 tuổi.",
+    provinceIds: ["lang-son", "ha-noi", "vinh-phuc"],
+    portrait: "https://upload.wikimedia.org/wikipedia/commons/2/21/Ho%C3%A0ng_V%C4%83n_Th%E1%BB%A5.JPG",
+  },
+  {
+    id: "ngo-gia-tu",
+    name: "Ngô Gia Tự",
+    callName: "Tự",
+    years: "1908–1935",
+    role: "Ủy viên Trung ương phụ trách Nam Kỳ",
+    bio: "Từ hội nghị núi Lim lập Đảng bộ Bắc Ninh - Bắc Giang năm 1929, ông là một trong những người sáng lập Đông Dương Cộng sản Đảng, sau đó được Trung ương cử vào Nam Kỳ trực tiếp chỉ đạo xây dựng chi bộ Sài Gòn - Ba Son. Bị bắt năm 1930 và đày ra Côn Đảo, ông mất tích trên biển năm 1935 khi cùng các đồng chí vượt ngục bằng thuyền.",
+    provinceIds: ["bac-ninh", "bac-giang", "sai-gon"],
+    portrait: "https://upload.wikimedia.org/wikipedia/commons/9/95/Portrait_of_Ng%C3%B4_Gia_T%E1%BB%B1.jpg",
+  },
+  {
+    id: "nguyen-phong-sac",
+    name: "Nguyễn Phong Sắc",
+    callName: "Sắc",
+    years: "1902–1931",
+    role: "Ủy viên Trung ương, Bí thư Xứ ủy Trung Kỳ",
+    bio: "Trực tiếp về Nghệ An xây dựng cơ sở dưới bí danh \"Thịnh\", đồng thời tham gia gây dựng chi bộ Hà Nội. Là một trong những người lãnh đạo trực tiếp cao trào Xô viết Nghệ-Tĩnh 1930–1931 — đỉnh cao của phong trào cách mạng những năm đầu Đảng cầm quyền. Ông bị thực dân Pháp bắt và xử bắn tại Vinh năm 1931, khi mới 29 tuổi.",
+    provinceIds: ["ha-noi", "nghe-an"],
+    portrait: "https://upload.wikimedia.org/wikipedia/commons/c/ca/Portrait_of_Nguy%E1%BB%85n_Phong_S%E1%BA%AFc_%281902-1931%29.jpg",
+  },
+  {
+    id: "ha-huy-tap",
+    name: "Hà Huy Tập",
+    callName: "Tập",
+    years: "1906–1941",
+    role: "Tổng Bí thư thứ 3 (1936–1938)",
+    bio: "Thầy giáo trẻ người Hà Tĩnh, cùng học trò gây dựng chi bộ và Đảng bộ tỉnh Khánh Hòa chỉ 21 ngày sau khi Đảng ra đời. Từng sang Liên Xô học tại Đại học Phương Đông trước khi trở về nước, ông là người viết bản thảo lịch sử đầu tiên của phong trào cộng sản Đông Dương. Bị bắt năm 1938, ông bị xử bắn tại Hóc Môn năm 1941 cùng Nguyễn Văn Cừ.",
+    provinceIds: ["khanh-hoa"],
+    portrait: "https://upload.wikimedia.org/wikipedia/commons/thumb/a/a1/Ha_Huy_Tap.jpg/250px-Ha_Huy_Tap.jpg",
+  },
+  {
+    id: "le-hong-phong",
+    name: "Lê Hồng Phong",
+    callName: "Phong",
+    years: "1902–1942",
+    role: "Tổng Bí thư đầu tiên do Đại hội Đảng bầu ra (Đại hội I, 1935)",
+    bio: "Người Nghệ An từng học quân sự và chính trị tại Liên Xô, tham gia xây dựng chi bộ Ba Son - Sài Gòn từ những ngày đầu. Sau khi Tổng Bí thư đầu tiên của Đảng — Trần Phú — hy sinh (1931) và tổ chức trong nước gần như tan vỡ vì khủng bố trắng, ông được bầu làm Tổng Bí thư tại Đại hội I ở Ma Cao (1935), mở đầu hành trình 13 kỳ Đại hội của Đảng. Chồng của nữ chiến sĩ cách mạng Nguyễn Thị Minh Khai, ông bị Pháp bắt nhiều lần và hy sinh tại Côn Đảo năm 1942, đúng ngày sinh nhật tuổi 40.",
+    provinceIds: ["sai-gon"],
+    portrait: "https://upload.wikimedia.org/wikipedia/commons/thumb/1/16/Le_Hong_Phong.gif/250px-Le_Hong_Phong.gif",
+  },
+];
+
+function FiguresSection({ onSelectProvince }: { onSelectProvince: (id: string) => void }) {
+  return (
+    <section id="figures" className="relative py-28 px-6" style={{ background: "#140E07", borderBottom: "1px solid #2A1F13" }}>
+      <div className="max-w-6xl mx-auto">
+        <motion.div initial={{ opacity: 0, y: 24 }} whileInView={{ opacity: 1, y: 0 }}
+          transition={{ duration: 1 }} viewport={{ once: true, amount: 0.4 }} className="text-center mb-16">
+          <div className="mb-6 flex items-center justify-center gap-4">
+            <div className="h-px w-12 bg-[#C9A84C]/60" />
+            <span style={{ fontFamily: "Be Vietnam Pro", fontSize: "11px", letterSpacing: "0.4em", textTransform: "uppercase", color: "#C9A84C" }}>
+              Nhân vật lịch sử
+            </span>
+            <div className="h-px w-12 bg-[#C9A84C]/60" />
+          </div>
+          <h2 className="mb-5" style={{ fontFamily: "Playfair Display", fontSize: "clamp(30px,5vw,48px)", fontWeight: 800, color: "#F0E6C8" }}>
+            Những Người Gieo Lửa
+          </h2>
+          <p className="mx-auto max-w-2xl leading-relaxed" style={{ fontFamily: "Be Vietnam Pro", fontSize: "16px", color: "#8A7256" }}>
+            Nhiều người trong số họ không dừng chân ở một tỉnh — họ mang ngọn lửa cách mạng
+            đi qua nhiều vùng đất, gây dựng hết chi bộ này đến chi bộ khác.
+          </p>
+        </motion.div>
+
+        <div className="space-y-4">
+          {HISTORICAL_FIGURES.map((f, i) => (
+            <motion.div key={f.id} initial={{ opacity: 0, x: i % 2 === 0 ? -32 : 32 }} whileInView={{ opacity: 1, x: 0 }}
+              whileHover={{ y: -4, borderColor: "#C41E3A99", background: "rgba(255,255,255,0.035)" }}
+              transition={{ duration: 0.6, delay: (i % 6) * 0.05 }} viewport={{ once: true, amount: 0.3 }}
+              className="group flex flex-col sm:flex-row gap-5" style={{ border: "1px solid #3C2E1C", borderRadius: "3px", padding: "22px", background: "rgba(255,255,255,0.02)" }}>
+              {f.portrait ? (
+                <img src={f.portrait} alt={f.name} loading="lazy"
+                  className="flex-shrink-0 rounded-full animate-pulse-glow transition-transform duration-300 group-hover:scale-110" style={{
+                    width: "80px", height: "80px", objectFit: "cover", border: "2px solid #C9A84C",
+                    filter: "sepia(0.4) brightness(0.92) contrast(1.05)",
+                    "--glow-color": "rgba(201,168,76,0.5)",
+                  } as CSSProperties} />
+              ) : (
+                <div className="flex-shrink-0 flex items-center justify-center rounded-full animate-pulse-glow transition-transform duration-300 group-hover:scale-110" style={{
+                  width: "80px", height: "80px", border: "2px solid #C9A84C",
+                  fontFamily: "Playfair Display", fontSize: "32px", fontWeight: 800, color: "#C9A84C",
+                  "--glow-color": "rgba(201,168,76,0.5)",
+                } as CSSProperties}>
+                  {f.callName.charAt(0)}
+                </div>
+              )}
+              <div className="min-w-0 flex-1">
+                <div className="flex items-baseline gap-2.5 flex-wrap">
+                  <h3 style={{ fontFamily: "Playfair Display", fontSize: "20px", fontWeight: 700, color: "#F0E6C8" }}>
+                    {f.name}
+                  </h3>
+                  <span style={{ fontFamily: "Be Vietnam Pro", fontSize: "12px", color: "#5E4830" }}>
+                    {f.years}
+                  </span>
+                </div>
+                <div className="mt-1 mb-2.5" style={{ fontFamily: "Be Vietnam Pro", fontSize: "12px", letterSpacing: "0.05em", color: "#C41E3A" }}>
+                  {f.role}
+                </div>
+                <p className="leading-relaxed" style={{ fontFamily: "Be Vietnam Pro", fontSize: "13px", color: "#9C8768" }}>
+                  {f.bio}
+                </p>
+                <div className="mt-3.5 flex flex-wrap gap-1.5">
+                  {f.provinceIds.map((pid) => {
+                    const p = PROVINCES.find((pp) => pp.id === pid);
+                    if (!p) return null;
+                    return (
+                      <button key={pid} onClick={() => onSelectProvince(pid)}
+                        className="px-2.5 py-1 border border-[#4A3826] hover:border-[#C41E3A] hover:text-[#F0E6C8] transition-colors"
+                        style={{ fontFamily: "Be Vietnam Pro", fontSize: "11px", color: "#96826A", borderRadius: "2px" }}>
+                        {p.name}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            </motion.div>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+// ── Journey: hành trình sau 1930 (các kỳ Đại hội Đảng) ──────────────────────────
+
+interface Congress {
+  numeral: string;
+  date: string;
+  venue: string;
+  secretary: string;
+  highlight: string;
+  portrait: string;
+  context: string;
+  bullets: string[];
+}
+
+// Official/documentary portraits of each elected leader, sourced from Wikimedia Commons.
+const PORTRAITS = {
+  leHongPhong: "https://upload.wikimedia.org/wikipedia/commons/thumb/1/16/Le_Hong_Phong.gif/250px-Le_Hong_Phong.gif",
+  truongChinh: "https://upload.wikimedia.org/wikipedia/commons/thumb/2/26/Truong_Chinh_circa_1951.jpg/250px-Truong_Chinh_circa_1951.jpg",
+  leDuan: "https://upload.wikimedia.org/wikipedia/commons/thumb/0/04/Le_Duan.jpg/250px-Le_Duan.jpg",
+  nguyenVanLinh: "https://upload.wikimedia.org/wikipedia/commons/thumb/3/37/Nguyen_Van_Linh_1986.jpg/250px-Nguyen_Van_Linh_1986.jpg",
+  doMuoi: "https://upload.wikimedia.org/wikipedia/commons/thumb/f/fb/Do_Muoi_cropped.jpg/250px-Do_Muoi_cropped.jpg",
+  nongDucManh: "https://upload.wikimedia.org/wikipedia/commons/thumb/0/00/Nong_Duc_Manh_2010.jpg/250px-Nong_Duc_Manh_2010.jpg",
+  nguyenPhuTrong: "https://upload.wikimedia.org/wikipedia/commons/thumb/a/a8/Nguyen_Phu_Trong_HN2023.jpg/250px-Nguyen_Phu_Trong_HN2023.jpg",
+};
+
+const PARTY_CONGRESSES: Congress[] = [
+  {
+    numeral: "I", date: "27–31/3/1935", venue: "Ma Cao, Trung Quốc", secretary: "Lê Hồng Phong", portrait: PORTRAITS.leHongPhong,
+    highlight: "Khôi phục hệ thống tổ chức Đảng sau thời kỳ khủng bố trắng 1930–1931",
+    context: "Họp ở nước ngoài vì Đảng vừa trải qua cuộc khủng bố trắng của thực dân Pháp sau cao trào Xô viết Nghệ-Tĩnh, phần lớn tổ chức trong nước bị tan vỡ, nhiều cán bộ chủ chốt bị bắt hoặc hy sinh (Trần Phú — Tổng Bí thư đầu tiên của Đảng, bầu tại Hội nghị Trung ương 10/1930 — hy sinh năm 1931).",
+    bullets: [
+      "Bầu Ban Chấp hành Trung ương mới, cử Lê Hồng Phong làm Tổng Bí thư",
+      "Đề ra nhiệm vụ khôi phục hệ thống tổ chức Đảng và các đoàn thể quần chúng",
+      "Thông qua Nghị quyết chính trị và Điều lệ Đảng sửa đổi",
+    ],
+  },
+  {
+    numeral: "II", date: "11–19/2/1951", venue: "Chiêm Hóa, Tuyên Quang", secretary: "Trường Chinh", portrait: PORTRAITS.truongChinh,
+    highlight: "Đổi tên thành Đảng Lao động Việt Nam, ra hoạt động công khai",
+    context: "Diễn ra giữa lúc cuộc kháng chiến chống thực dân Pháp bước vào giai đoạn quyết liệt, tại chiến khu Việt Bắc — đây là Đại hội đầu tiên được tổ chức ngay trên đất nước Việt Nam.",
+    bullets: [
+      "Đảng ra hoạt động công khai trở lại sau nhiều năm phải tuyên bố tự giải tán (1945) để bảo toàn lực lượng",
+      "Thông qua Chính cương Đảng Lao động Việt Nam, xác định nhiệm vụ hoàn thành giải phóng dân tộc",
+      "Bầu Trường Chinh làm Tổng Bí thư, Hồ Chí Minh làm Chủ tịch Đảng",
+    ],
+  },
+  {
+    numeral: "III", date: "5–10/9/1960", venue: "Hà Nội", secretary: "Lê Duẩn (Bí thư thứ nhất)", portrait: PORTRAITS.leDuan,
+    highlight: "Đề ra nhiệm vụ song song: xây dựng CNXH ở miền Bắc, đấu tranh giải phóng miền Nam",
+    context: "Tổ chức tại Hà Nội sau khi miền Bắc hoàn toàn giải phóng (1954) nhưng đất nước còn tạm chia làm hai miền theo Hiệp định Genève, đặt ra yêu cầu xác định chiến lược cách mạng cho từng miền.",
+    bullets: [
+      "Xác định cách mạng xã hội chủ nghĩa ở miền Bắc giữ vai trò quyết định nhất với cả nước",
+      "Cách mạng dân tộc dân chủ nhân dân ở miền Nam giữ vai trò quyết định trực tiếp với sự nghiệp giải phóng miền Nam",
+      "Thông qua kế hoạch 5 năm lần thứ nhất (1961–1965) xây dựng cơ sở vật chất CNXH ở miền Bắc",
+    ],
+  },
+  {
+    numeral: "IV", date: "14–20/12/1976", venue: "Hà Nội", secretary: "Lê Duẩn", portrait: PORTRAITS.leDuan,
+    highlight: "Đổi tên thành Đảng Cộng sản Việt Nam sau ngày đất nước thống nhất",
+    context: "Đại hội đầu tiên sau ngày đất nước hoàn toàn thống nhất (30/4/1975), khi cả nước cùng bước vào thời kỳ quá độ lên chủ nghĩa xã hội.",
+    bullets: [
+      "Đổi tên Đảng Lao động Việt Nam thành Đảng Cộng sản Việt Nam",
+      "Đề ra đường lối xây dựng chủ nghĩa xã hội trong phạm vi cả nước",
+      "Thông qua kế hoạch 5 năm 1976–1980 với mục tiêu công nghiệp hóa",
+    ],
+  },
+  {
+    numeral: "V", date: "27–31/3/1982", venue: "Hà Nội", secretary: "Lê Duẩn", portrait: PORTRAITS.leDuan,
+    highlight: "Xác định chặng đường đầu của thời kỳ quá độ lên chủ nghĩa xã hội",
+    context: "Diễn ra trong bối cảnh kinh tế đất nước gặp nhiều khó khăn nghiêm trọng sau chiến tranh và trong thời gian đầu duy trì cơ chế kế hoạch hóa tập trung, quan liêu, bao cấp.",
+    bullets: [
+      "Xác định chặng đường đầu tiên của thời kỳ quá độ gồm nhiều chặng nhỏ",
+      "Coi nông nghiệp là mặt trận hàng đầu, kết hợp nông nghiệp với công nghiệp",
+      "Những hạn chế trong nhận thức tại kỳ này đặt ra yêu cầu bức thiết phải đổi mới tư duy",
+    ],
+  },
+  {
+    numeral: "VI", date: "15–18/12/1986", venue: "Hà Nội", secretary: "Nguyễn Văn Linh", portrait: PORTRAITS.nguyenVanLinh,
+    highlight: "Khởi xướng công cuộc Đổi mới toàn diện đất nước",
+    context: "Diễn ra khi khủng hoảng kinh tế - xã hội trầm trọng (lạm phát phi mã, thiếu hàng hóa) buộc Đảng phải nhìn thẳng vào sự thật để tìm lối thoát.",
+    bullets: [
+      "Chủ trương \"nhìn thẳng vào sự thật, đánh giá đúng sự thật, nói rõ sự thật\"",
+      "Khởi xướng đường lối Đổi mới toàn diện: kinh tế, chính trị, tư duy đối ngoại",
+      "Chủ trương chuyển từ kinh tế kế hoạch hóa tập trung sang kinh tế hàng hóa nhiều thành phần",
+    ],
+  },
+  {
+    numeral: "VII", date: "24–27/6/1991", venue: "Hà Nội", secretary: "Đỗ Mười", portrait: PORTRAITS.doMuoi,
+    highlight: "Thông qua Cương lĩnh xây dựng đất nước trong thời kỳ quá độ lên CNXH",
+    context: "Diễn ra ngay trước thời điểm mô hình chủ nghĩa xã hội ở Liên Xô và Đông Âu sụp đổ, đặt ra yêu cầu khẳng định con đường đi lên CNXH của Việt Nam bằng một cương lĩnh riêng.",
+    bullets: [
+      "Thông qua Cương lĩnh xây dựng đất nước trong thời kỳ quá độ lên chủ nghĩa xã hội (Cương lĩnh 1991)",
+      "Thông qua Chiến lược ổn định và phát triển kinh tế - xã hội đến năm 2000",
+      "Xác định chủ nghĩa Mác - Lênin và tư tưởng Hồ Chí Minh là nền tảng tư tưởng của Đảng",
+    ],
+  },
+  {
+    numeral: "VIII", date: "28/6–1/7/1996", venue: "Hà Nội", secretary: "Đỗ Mười", portrait: PORTRAITS.doMuoi,
+    highlight: "Đẩy mạnh công nghiệp hóa, hiện đại hóa đất nước",
+    context: "Tổng kết 10 năm thực hiện đường lối Đổi mới, đánh giá đất nước đã ra khỏi khủng hoảng kinh tế - xã hội, chuyển sang thời kỳ phát triển mới.",
+    bullets: [
+      "Nhận định nước ta đã chuyển sang thời kỳ đẩy mạnh công nghiệp hóa, hiện đại hóa",
+      "Đặt mục tiêu phấn đấu đến năm 2020 cơ bản trở thành nước công nghiệp",
+      "Coi giáo dục - đào tạo, khoa học - công nghệ là quốc sách hàng đầu",
+    ],
+  },
+  {
+    numeral: "IX", date: "19–22/4/2001", venue: "Hà Nội", secretary: "Nông Đức Mạnh", portrait: PORTRAITS.nongDucManh,
+    highlight: "Bổ sung, phát triển Cương lĩnh 1991 cho thế kỷ XXI",
+    context: "Đại hội đầu tiên của thế kỷ XXI, tổng kết chặng đường phát triển của đất nước và của Đảng qua thế kỷ XX.",
+    bullets: [
+      "Bổ sung, phát triển nhận thức về con đường đi lên CNXH của Việt Nam",
+      "Chính thức xác định xây dựng nền kinh tế thị trường định hướng xã hội chủ nghĩa",
+      "Đề ra Chiến lược phát triển kinh tế - xã hội 2001–2010",
+    ],
+  },
+  {
+    numeral: "X", date: "18–25/4/2006", venue: "Hà Nội", secretary: "Nông Đức Mạnh", portrait: PORTRAITS.nongDucManh,
+    highlight: "Chủ trương chủ động, tích cực hội nhập kinh tế quốc tế sâu rộng",
+    context: "Diễn ra khi Việt Nam đang trong giai đoạn đàm phán cuối để gia nhập Tổ chức Thương mại Thế giới (WTO, chính thức gia nhập tháng 1/2007).",
+    bullets: [
+      "Chủ trương chủ động, tích cực hội nhập kinh tế quốc tế sâu rộng hơn",
+      "Cho phép đảng viên làm kinh tế tư nhân, kể cả kinh tế tư bản tư nhân",
+      "Nhấn mạnh xây dựng, chỉnh đốn Đảng gắn liền với nhiệm vụ phát triển kinh tế",
+    ],
+  },
+  {
+    numeral: "XI", date: "12–19/1/2011", venue: "Hà Nội", secretary: "Nguyễn Phú Trọng", portrait: PORTRAITS.nguyenPhuTrong,
+    highlight: "Thông qua Cương lĩnh xây dựng đất nước (bổ sung, phát triển năm 2011)",
+    context: "Tổng kết 20 năm thực hiện Cương lĩnh 1991 và 25 năm thực hiện đường lối Đổi mới, trước những biến chuyển mới của tình hình thế giới và trong nước.",
+    bullets: [
+      "Thông qua Cương lĩnh xây dựng đất nước trong thời kỳ quá độ lên CNXH (bổ sung, phát triển năm 2011)",
+      "Thông qua Chiến lược phát triển kinh tế - xã hội 2011–2020",
+      "Xác định ba đột phá chiến lược: hoàn thiện thể chế, phát triển nguồn nhân lực, xây dựng kết cấu hạ tầng",
+    ],
+  },
+  {
+    numeral: "XII", date: "20–28/1/2016", venue: "Hà Nội", secretary: "Nguyễn Phú Trọng", portrait: PORTRAITS.nguyenPhuTrong,
+    highlight: "Đẩy mạnh xây dựng, chỉnh đốn Đảng, phòng chống tham nhũng",
+    context: "Diễn ra trong bối cảnh yêu cầu chỉnh đốn nội bộ Đảng và đấu tranh phòng, chống tham nhũng, lãng phí được đặt ra ngày càng cấp bách sau nhiều vụ việc nổi cộm.",
+    bullets: [
+      "Tiếp tục đẩy mạnh xây dựng, chỉnh đốn Đảng gắn với thực hiện Nghị quyết Trung ương 4 (khóa XI)",
+      "Tăng cường đấu tranh phòng, chống tham nhũng, lãng phí, suy thoái tư tưởng chính trị, đạo đức, lối sống",
+      "Đề ra mục tiêu phát triển nhanh, bền vững, nâng cao vị thế đất nước",
+    ],
+  },
+  {
+    numeral: "XIII", date: "25/1–1/2/2021", venue: "Hà Nội", secretary: "Nguyễn Phú Trọng", portrait: PORTRAITS.nguyenPhuTrong,
+    highlight: "Xác định mục tiêu phát triển đất nước đến năm 2045",
+    context: "Diễn ra trong bối cảnh đại dịch COVID-19 đang diễn biến phức tạp trên toàn cầu, giữa lúc Việt Nam chuẩn bị bước sang giai đoạn phát triển mới.",
+    bullets: [
+      "Xác định ba mốc phát triển: đến 2025, đến 2030 (kỷ niệm 100 năm thành lập Đảng) và đến 2045 (kỷ niệm 100 năm thành lập nước)",
+      "Đặt mục tiêu đến năm 2045 trở thành nước phát triển, thu nhập cao",
+      "Tiếp tục nhấn mạnh xây dựng, chỉnh đốn Đảng và hệ thống chính trị trong sạch, vững mạnh",
+    ],
+  },
+];
+
+function JourneySection() {
+  const [openNumeral, setOpenNumeral] = useState<string | null>(null);
+
+  return (
+    <section id="journey" className="relative py-28 px-6" style={{ borderTop: "1px solid #2A1F13" }}>
+      <div className="max-w-6xl mx-auto">
+        <motion.div initial={{ opacity: 0, y: 24 }} whileInView={{ opacity: 1, y: 0 }}
+          transition={{ duration: 1 }} viewport={{ once: true, amount: 0.4 }} className="text-center mb-14">
+          <div className="mb-6 flex items-center justify-center gap-4">
+            <div className="h-px w-12 bg-[#C9A84C]/60" />
+            <span style={{ fontFamily: "Be Vietnam Pro", fontSize: "11px", letterSpacing: "0.4em", textTransform: "uppercase", color: "#C9A84C" }}>
+              Hành trình tiếp nối
+            </span>
+            <div className="h-px w-12 bg-[#C9A84C]/60" />
+          </div>
+          <h2 className="mb-5" style={{ fontFamily: "Playfair Display", fontSize: "clamp(30px,5vw,48px)", fontWeight: 800, color: "#F0E6C8" }}>
+            13 Kỳ Đại Hội, Một Con Đường
+          </h2>
+          <p className="mx-auto max-w-2xl leading-relaxed" style={{ fontFamily: "Be Vietnam Pro", fontSize: "16px", color: "#8A7256" }}>
+            Từ hội nghị hợp nhất 1930 tới nay, mỗi kỳ Đại hội toàn quốc đánh dấu một bước ngoặt
+            trong đường lối của Đảng — từ thời kỳ bí mật, hai cuộc kháng chiến, tới công cuộc Đổi mới.
+          </p>
+        </motion.div>
+
+        <div className="space-y-5">
+          {PARTY_CONGRESSES.map((c, i) => {
+            const isOpen = openNumeral === c.numeral;
+            return (
+              <motion.div key={c.numeral} initial={{ opacity: 0, x: i % 2 === 0 ? -32 : 32 }} whileInView={{ opacity: 1, x: 0 }}
+                whileHover={{ y: -3 }}
+                transition={{ duration: 0.5, delay: (i % 8) * 0.04 }} viewport={{ once: true, amount: 0.3 }}
+                style={{
+                  border: `1px solid ${isOpen ? "#C41E3A66" : "#3C2E1C"}`, borderRadius: "3px",
+                  background: "rgba(255,255,255,0.02)", transition: "border-color 0.25s",
+                }}>
+                <button onClick={() => setOpenNumeral(isOpen ? null : c.numeral)}
+                  className="group w-full flex flex-wrap md:flex-nowrap items-center gap-6 px-6 py-6 text-left hover:bg-white/[0.03] transition-colors">
+                  <span className="transition-transform duration-300 group-hover:scale-110" style={{
+                    fontFamily: "Playfair Display", fontSize: "46px", fontWeight: 800, width: "76px", flexShrink: 0,
+                    color: isOpen ? "#C41E3A" : ERA_COLORS.later.solid, transition: "color 0.25s", lineHeight: 1,
+                  }}>
+                    {c.numeral}
+                  </span>
+                  <img src={c.portrait} alt={c.secretary} loading="lazy"
+                    className="animate-pulse-glow transition-transform duration-300 group-hover:scale-110"
+                    style={{
+                      width: "80px", height: "80px", borderRadius: "50%", objectFit: "cover", flexShrink: 0,
+                      border: `2px solid ${isOpen ? "#C41E3A" : "#C9A84C"}`, transition: "border-color 0.25s",
+                      filter: "sepia(0.45) brightness(0.88) contrast(1.05)",
+                      "--glow-color": isOpen ? "rgba(196,30,58,0.55)" : "rgba(201,168,76,0.45)",
+                    } as CSSProperties} />
+                  <div className="min-w-0" style={{ width: "260px", flexShrink: 0 }}>
+                    <div className="truncate" style={{ fontFamily: "Playfair Display", fontSize: "21px", fontWeight: 700, color: "#F0E6C8" }}>
+                      {c.secretary}
+                    </div>
+                    <div className="truncate mt-1.5" style={{ fontFamily: "Be Vietnam Pro", fontSize: "13px", color: "#9C8768" }}>
+                      {c.date} · {c.venue}
+                    </div>
+                  </div>
+                  <span className="hidden md:block flex-1" style={{ fontFamily: "Playfair Display", fontSize: "18px", color: "#C9A84C", lineHeight: 1.35 }}>
+                    {c.highlight}
+                  </span>
+                  <motion.span animate={{ rotate: isOpen ? 180 : 0 }} transition={{ duration: 0.25 }} style={{ flexShrink: 0 }}>
+                    <ChevronDown size={26} color={isOpen ? "#C41E3A" : "#5E4830"} />
+                  </motion.span>
+                </button>
+
+                <AnimatePresence initial={false}>
+                  {isOpen && (
+                    <motion.div key="content"
+                      initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }}
+                      transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }} style={{ overflow: "hidden" }}>
+                      <div className="pb-8 max-w-3xl" style={{ paddingLeft: "108px", paddingRight: "24px" }}>
+                        <p className="md:hidden" style={{ fontFamily: "Playfair Display", fontSize: "17px", fontWeight: 700, color: "#F0E6C8", lineHeight: 1.4 }}>
+                          {c.highlight}
+                        </p>
+                        <p className="mt-2 leading-relaxed" style={{ fontFamily: "Be Vietnam Pro", fontSize: "14px", color: "#9C8768" }}>
+                          {c.context}
+                        </p>
+                        <ul className="mt-4 space-y-2">
+                          {c.bullets.map((b, j) => (
+                            <li key={j} className="flex gap-2" style={{ fontFamily: "Be Vietnam Pro", fontSize: "13px", color: "#7C6248" }}>
+                              <span style={{ color: "#C41E3A" }}>—</span><span>{b}</span>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+              </motion.div>
+            );
+          })}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+// ── National Timeline ────────────────────────────────────────────────────────
+
+type IllustrationType = "three-orgs" | "unify" | "mayday" | "soviet" | "uprising";
+
+interface TimelineEvent {
+  year: number; date: string; title: string; summary: string;
+  image?: string; imageCaption?: string;
+  illustration?: IllustrationType;
+}
+
+// Photos sourced from Wikimedia Commons (public domain / CC, verified before use).
+// Some events predate photography of the events themselves (secret Party meetings) —
+// these get a drawn SVG motif instead of a guessed/unrelated photo.
+const TIMELINE_EVENTS: TimelineEvent[] = [
+  {
+    year: 1929, date: "1929",
+    title: "Ba tổ chức cộng sản ra đời",
+    summary: "Đông Dương Cộng sản Đảng, An Nam Cộng sản Đảng và Đông Dương Cộng sản Liên đoàn lần lượt thành lập, cho thấy nhu cầu bức thiết phải có một chính đảng vô sản thống nhất.",
+    image: "https://images.hcmcpv.org.vn//Uploads/Image/0601202019202092/06-01-2020DCD_01.jpg", // dán link ảnh vào đây — để trống sẽ tự hiện hình minh họa vẽ tay
+    imageCaption: "",
+    illustration: "three-orgs",
+  },
+  {
+    year: 1930, date: "3/2/1930",
+    title: "Hội nghị hợp nhất tại Hương Cảng",
+    summary: "Nguyễn Ái Quốc chủ trì hội nghị hợp nhất ba tổ chức cộng sản, khai sinh Đảng Cộng sản Việt Nam.",
+    image: "https://tttctt.1cdn.vn/2021/02/03/657693bea8fd41a318ec.jpg", // dán link ảnh vào đây — để trống sẽ tự hiện hình minh họa vẽ tay
+    imageCaption: "",
+    illustration: "unify",
+  },
+  {
+    year: 1930, date: "1/5/1930",
+    title: "Cao trào công nhân 1 tháng 5",
+    summary: "Lần đầu tiên công nhân, nông dân cả nước xuống đường kỷ niệm ngày Quốc tế Lao động dưới sự lãnh đạo của Đảng.",
+    image: "https://dp.lhu.edu.vn/Data/News/117/images/a_tong_hop/HINH_ANH_BAI_CONG_CUA_CONG_NHAN_O_TP_CHICAGO_MY_1886_lgjyr.jpg", // dán link ảnh vào đây — để trống sẽ tự hiện hình minh họa vẽ tay
+    imageCaption: "",
+    illustration: "mayday",
+  },
+  {
+    year: 1930, date: "9/1930",
+    title: "Xô viết Nghệ-Tĩnh",
+    summary: "Cao trào cách mạng 1930–1931 lên tới đỉnh điểm tại Nghệ An - Hà Tĩnh, lần đầu tiên chính quyền công nông kiểu Xô viết xuất hiện ở Việt Nam.",
+    image: "https://cdn.baohatinh.vn/images/4ab6fef76a6ced68bdd666edf239af087d04be11770303063eb2bba07ac1ab09612b4bac8fad7ffc006932b8312fef2009f30210703764074c987dc91516691a27531a15dc8e1825296d2918eb09e561d26c11d7cf27cb5008dea0e6cda52235/tranh-ve-cao-trao-xo-viet-nghe-tinh-cua-tac-gia-nguyen-duc-nung.png", // dán link ảnh vào đây — để trống sẽ tự hiện hình minh họa vẽ tay
+    imageCaption: "",
+    illustration: "soviet",
+  },
+  {
+    year: 1931, date: "1931",
+    title: "Khủng bố trắng",
+    summary: "Thực dân Pháp đàn áp khốc liệt, phần lớn tổ chức Đảng trong nước tan vỡ, hàng loạt cán bộ bị bắt hoặc hy sinh.",
+    image: "https://upload.wikimedia.org/wikipedia/commons/thumb/d/d5/Nh%C3%A0_t%C3%B9_C%C3%B4n_%C4%90%E1%BA%A3o.JPG/500px-Nh%C3%A0_t%C3%B9_C%C3%B4n_%C4%90%E1%BA%A3o.JPG",
+    imageCaption: "Nhà tù Côn Đảo — nơi giam giữ hàng loạt cán bộ Đảng thời kỳ khủng bố trắng",
+  },
+  {
+    year: 1936, date: "1936–1939",
+    title: "Cao trào Dân chủ Đông Dương",
+    summary: "Đảng chuyển hướng đấu tranh công khai, hợp pháp và nửa hợp pháp, tập hợp lực lượng rộng rãi qua Mặt trận Dân chủ.",
+    image: "https://upload.wikimedia.org/wikipedia/commons/thumb/a/ad/Phan_%C4%90%C4%83ng_L%C6%B0u_during_the_democratic_movement_of_1936-1939_in_Hue.jpg/500px-Phan_%C4%90%C4%83ng_L%C6%B0u_during_the_democratic_movement_of_1936-1939_in_Hue.jpg",
+    imageCaption: "Phan Đăng Lưu (hàng sau, thứ hai từ trái) trong phong trào Dân chủ 1936–1939 tại Huế",
+  },
+  {
+    year: 1940, date: "1940",
+    title: "Khởi nghĩa Bắc Sơn — Nam Kỳ",
+    summary: "Hai cuộc khởi nghĩa vũ trang đầu tiên bùng nổ, đặt nền móng cho lực lượng vũ trang cách mạng sau này.",
+    image: "https://images.hcmcpv.org.vn/res/news/2020/11/24-11-2020-khoi-nghia-bac-son-khoi-nghia-nam-ky-va-bai-hoc-nam-bat-thoi-co-cach-mang-6D25C23.jpg", // dán link ảnh vào đây — để trống sẽ tự hiện hình minh họa vẽ tay
+    imageCaption: "",
+    illustration: "uprising",
+  },
+  {
+    year: 1941, date: "5/1941",
+    title: "Mặt trận Việt Minh thành lập",
+    summary: "Hội nghị Trung ương 8 do Nguyễn Ái Quốc chủ trì đặt nhiệm vụ giải phóng dân tộc lên hàng đầu, thành lập Mặt trận Việt Minh.",
+    image: "https://upload.wikimedia.org/wikipedia/commons/thumb/f/f0/C%E1%BB%91c_B%C3%B3.jpg/500px-C%E1%BB%91c_B%C3%B3.jpg",
+    imageCaption: "Hang Cốc Bó, Pác Bó (Cao Bằng) — nơi Nguyễn Ái Quốc ở và triệu tập Hội nghị Trung ương 8",
+  },
+  {
+    year: 1945, date: "8/1945",
+    title: "Tổng khởi nghĩa Cách mạng Tháng Tám",
+    summary: "Chớp thời cơ phát xít Nhật đầu hàng Đồng minh, nhân dân cả nước tổng khởi nghĩa giành chính quyền trong chưa đầy hai tuần.",
+    image: "https://upload.wikimedia.org/wikipedia/commons/7/7b/C%C3%A1ch_m%E1%BA%A1ng_th%C3%A1ng_8_b.jpg",
+    imageCaption: "Quần chúng trước Bắc Bộ phủ, Hà Nội, ngày 19/8/1945 (ảnh: Vũ Năng An)",
+  },
+  {
+    year: 1945, date: "2/9/1945",
+    title: "Tuyên ngôn Độc lập",
+    summary: "Chủ tịch Hồ Chí Minh đọc Tuyên ngôn Độc lập tại Quảng trường Ba Đình, khai sinh nước Việt Nam Dân chủ Cộng hòa.",
+    image: "https://upload.wikimedia.org/wikipedia/commons/thumb/f/ff/Ba_Dinh_Square_September_2nd%2C_1945.jpg/500px-Ba_Dinh_Square_September_2nd%2C_1945.jpg",
+    imageCaption: "Chủ tịch Hồ Chí Minh đọc Tuyên ngôn Độc lập tại Quảng trường Ba Đình, 2/9/1945",
+  },
+];
+
+// Hand-drawn SVG motifs for events with no surviving photograph (secret Party meetings,
+// clandestine uprisings) — drawn line-art, not a photo, so it never reads as a real archival image.
+function TimelineIllustration({ type, color }: { type: IllustrationType; color: string }) {
+  const common = { fill: "none", stroke: color, strokeWidth: 1.6, strokeLinecap: "round" as const, strokeLinejoin: "round" as const };
+  return (
+    <svg viewBox="0 0 100 100" width="72" height="72" aria-hidden="true">
+      {type === "three-orgs" && (
+        <>
+          <circle cx="38" cy="38" r="22" {...common} opacity={0.55} />
+          <circle cx="62" cy="38" r="22" {...common} opacity={0.55} />
+          <circle cx="50" cy="60" r="22" {...common} opacity={0.55} />
+          <path d="M50 44 L54 52 L46 52 Z" fill={color} stroke="none" />
+        </>
+      )}
+      {type === "unify" && (
+        <>
+          <path d="M20 78 L50 40" {...common} />
+          <path d="M50 78 L50 40" {...common} />
+          <path d="M80 78 L50 40" {...common} />
+          <path d="M50 40 L45 26 L50 20 L55 26 Z" fill={color} stroke="none" />
+        </>
+      )}
+      {type === "mayday" && (
+        <>
+          <circle cx="50" cy="46" r="26" {...common} />
+          {Array.from({ length: 8 }).map((_, i) => {
+            const a = (i * Math.PI) / 4;
+            return (
+              <line key={i} x1={50 + Math.cos(a) * 26} y1={46 + Math.sin(a) * 26}
+                x2={50 + Math.cos(a) * 33} y2={46 + Math.sin(a) * 33} {...common} />
+            );
+          })}
+          <path d="M50 46 L50 82 M50 82 L64 74 M50 82 L50 88" {...common} />
+        </>
+      )}
+      {type === "soviet" && (
+        <>
+          <path d="M50 20 C35 40 30 60 40 82" {...common} />
+          <path d="M50 20 C65 40 70 60 60 82" {...common} />
+          <path d="M40 82 L60 82" {...common} />
+          <path d="M28 50 L72 50" {...common} opacity={0.6} />
+        </>
+      )}
+      {type === "uprising" && (
+        <>
+          <path d="M18 78 L38 44 L50 60 L62 38 L82 78 Z" {...common} />
+          <path d="M62 38 L62 18 L74 24 L62 30" fill={color} stroke={color} strokeWidth={1.2} />
+        </>
+      )}
+    </svg>
+  );
+}
+
+function TimelineSection() {
+  return (
+    <section id="timeline" className="relative py-28 px-6" style={{ background: "#140E07", borderTop: "1px solid #2A1F13", borderBottom: "1px solid #2A1F13" }}>
+      <div className="max-w-5xl mx-auto">
+        <motion.div initial={{ opacity: 0, y: 24 }} whileInView={{ opacity: 1, y: 0 }}
+          transition={{ duration: 1 }} viewport={{ once: true, amount: 0.4 }} className="text-center mb-16">
+          <div className="mb-6 flex items-center justify-center gap-4">
+            <div className="h-px w-12 bg-[#C41E3A]/60" />
+            <span style={{ fontFamily: "Be Vietnam Pro", fontSize: "10px", letterSpacing: "0.4em", textTransform: "uppercase", color: "#C9A84C" }}>
+              Dòng thời gian
+            </span>
+            <div className="h-px w-12 bg-[#C41E3A]/60" />
+          </div>
+          <h2 className="mb-5" style={{ fontFamily: "Playfair Display", fontSize: "clamp(26px,4.5vw,42px)", fontWeight: 800, color: "#F0E6C8" }}>
+            Từ Hương Cảng Đến Ba Đình
+          </h2>
+          <p className="mx-auto max-w-xl leading-relaxed" style={{ fontFamily: "Be Vietnam Pro", fontSize: "13.5px", color: "#8A7256" }}>
+            Mười lăm năm từ ngày Đảng ra đời tới ngày độc lập — mỗi mốc son là một bước ngoặt của cả
+            dân tộc, song hành cùng những chi bộ âm thầm nhóm lên khắp 63 tỉnh thành.
+          </p>
+        </motion.div>
+
+        <div className="relative">
+          <div className="absolute w-px" style={{ left: "9px", top: "8px", bottom: "8px", background: "#3C2E1C" }} />
+          <div className="space-y-14">
+            {TIMELINE_EVENTS.map((e, i) => {
+              const colors = eraColors(e.year);
+              return (
+                <motion.div key={e.title} initial={{ opacity: 0, x: i % 2 === 0 ? -32 : 32 }} whileInView={{ opacity: 1, x: 0 }}
+                  transition={{ duration: 0.6, delay: (i % 6) * 0.05 }} viewport={{ once: true, amount: 0.3 }}
+                  className="group relative pl-14">
+                  <div className="absolute rounded-full animate-pulse-glow" style={{
+                    left: 0, top: "6px", width: "19px", height: "19px",
+                    background: colors.solid, border: `2px solid ${colors.solid}`,
+                    "--glow-color": colors.mid,
+                  } as CSSProperties} />
+                  <div style={{ fontFamily: "Be Vietnam Pro", fontSize: "11px", letterSpacing: "0.15em", textTransform: "uppercase", color: colors.solid }}>
+                    {e.date}
+                  </div>
+                  <h3 className="mt-1.5 mb-3" style={{ fontFamily: "Playfair Display", fontSize: "22px", fontWeight: 700, color: "#F0E6C8" }}>
+                    {e.title}
+                  </h3>
+                  <div className="flex flex-col lg:flex-row gap-6">
+                    {e.image && (
+                      <div className="flex-shrink-0 w-full overflow-hidden" style={{ maxWidth: "420px", borderRadius: "2px" }}>
+                        <img src={e.image} alt={e.imageCaption ?? e.title} loading="lazy"
+                          className="transition-transform duration-500 group-hover:scale-110"
+                          style={{
+                            width: "100%", height: "280px", objectFit: "cover",
+                            border: "1px solid #3C2E1C", borderRadius: "2px",
+                            filter: "sepia(0.5) brightness(0.82) contrast(1.08)",
+                          }} />
+                        {e.imageCaption && (
+                          <div className="mt-1.5 leading-snug" style={{ fontFamily: "Be Vietnam Pro", fontSize: "9px", color: "#5E4830" }}>
+                            {e.imageCaption}
+                          </div>
+                        )}
+                      </div>
+                    )}
+                    {!e.image && e.illustration && (
+                      <div className="flex-shrink-0 flex items-center justify-center w-full transition-transform duration-500 group-hover:scale-105" style={{
+                        maxWidth: "420px", height: "180px", border: "1px solid #3C2E1C", borderRadius: "2px",
+                        background: `radial-gradient(ellipse at center, ${colors.glow} 0%, rgba(255,255,255,0.02) 100%)`,
+                      }}>
+                        <TimelineIllustration type={e.illustration} color={colors.solid} />
+                      </div>
+                    )}
+                    <p className="flex-1 min-w-0 max-w-xl leading-relaxed" style={{ fontFamily: "Be Vietnam Pro", fontSize: "13px", color: "#9C8768" }}>
+                      {e.summary}
+                    </p>
+                  </div>
+                </motion.div>
+              );
+            })}
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
 
 // ── Vietnam Map ───────────────────────────────────────────────────────────────
 
@@ -1424,8 +2490,8 @@ function VietnamMap({
               <Geography
                 key={geo.rsmKey}
                 geography={geo}
-                fill={isActive ? era.solid : isLit ? era.mid : isHov ? "rgba(196,30,58,0.35)" : "#1C1408"}
-                stroke={isLit || isHov ? era.solid : "#2A1C0E"}
+                fill={isActive ? era.solid : isLit ? era.mid : isHov ? "rgba(196,30,58,0.35)" : "#382C16"}
+                stroke={isLit || isHov ? era.solid : "#4A3620"}
                 strokeWidth={isLit ? 0.8 : 0.35}
                 // @ts-ignore
                 filter={isActive ? "url(#glow-lg)" : isLit ? "url(#glow-sm)" : "none"}
@@ -1484,17 +2550,19 @@ function ProvincePanel({
   province: Province; total: number;
   onPrev: () => void; onNext: () => void; onClose: () => void;
 }) {
+  const chronoIndex = PROVINCES_CHRONO.findIndex((p) => p.id === province.id);
+
   return (
     <div className="flex flex-col h-full overflow-hidden">
       {/* Photo */}
       <div className="relative flex-shrink-0" style={{ height: "200px" }}>
         <img src={province.image} alt={province.name} className="w-full h-full object-cover"
-          style={{ filter: "sepia(0.75) contrast(1.1) brightness(0.78)" }} />
+          style={{ filter: "sepia(0.6) contrast(1.05) brightness(0.92)" }} />
         <div className="absolute inset-0 pointer-events-none" style={{
           backgroundImage: "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E\")",
           opacity: 0.2, mixBlendMode: "overlay",
         }} />
-        <div className="absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-[#0A0704] to-transparent" />
+        <div className="absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-[#1C140B] to-transparent" />
         {/* Badge */}
         <div className="absolute top-0 left-0 px-3 py-1.5" style={{ background: eraColors(province.year).solid }}>
           <span style={{ fontFamily: "Be Vietnam Pro", fontSize: "9px", letterSpacing: "0.3em", color: "#fff", textTransform: "uppercase" }}>
@@ -1503,16 +2571,16 @@ function ProvincePanel({
         </div>
         {/* Close */}
         <button onClick={onClose}
-          className="absolute top-2 right-2 w-7 h-7 flex items-center justify-center bg-[rgba(8,6,4,0.7)] border border-[#2A1C0E] hover:border-[#C41E3A] transition-colors"
+          className="absolute top-2 right-2 w-7 h-7 flex items-center justify-center bg-[rgba(23,16,8,0.55)] border border-[#4A3620] hover:border-[#C41E3A] transition-colors"
           style={{ borderRadius: "1px" }}>
-          <X size={13} color="#9A8060" />
+          <X size={13} color="#AE9678" />
         </button>
         {/* Order numeral */}
         <div className="absolute bottom-2 right-3" style={{
           fontFamily: "Playfair Display", fontSize: "44px", fontWeight: 900,
           color: eraColors(province.year).low.replace("0.35", "0.2"), lineHeight: 1, userSelect: "none",
         }}>
-          {province.order}
+          {chronoIndex + 1}
         </div>
       </div>
 
@@ -1530,10 +2598,10 @@ function ProvincePanel({
           </div>
 
           {/* Chi bộ box */}
-          <div className="border border-[#2A1F14] bg-[#0C0906]" style={{ borderRadius: "1px" }}>
-            <div className="flex items-center gap-2 px-3 py-2 border-b border-[#2A1F14]">
+          <div className="border border-[#4A3826] bg-[#201811]" style={{ borderRadius: "1px" }}>
+            <div className="flex items-center gap-2 px-3 py-2 border-b border-[#4A3826]">
               <span style={{ color: "#C41E3A", fontSize: "8px" }}>◆</span>
-              <span style={{ fontFamily: "Be Vietnam Pro", fontSize: "8px", letterSpacing: "0.28em", textTransform: "uppercase", color: "#5A4030" }}>
+              <span style={{ fontFamily: "Be Vietnam Pro", fontSize: "8px", letterSpacing: "0.28em", textTransform: "uppercase", color: "#7C6248" }}>
                 Chi bộ Đảng đầu tiên
               </span>
             </div>
@@ -1541,10 +2609,10 @@ function ProvincePanel({
               {[
                 { label: "Huyện/Quận", val: province.cell.district, cls: "text-[#C4B490]" },
                 { label: "Địa điểm",   val: province.cell.location,  cls: "text-[#C4B490]" },
-                { label: "Đảng viên",  val: province.cell.members,   cls: "text-[#9A8060]" },
+                { label: "Đảng viên",  val: province.cell.members,   cls: "text-[#AE9678]" },
               ].map((r) => (
                 <div key={r.label} className="flex gap-2">
-                  <div className="w-20 flex-shrink-0" style={{ fontFamily: "Be Vietnam Pro", fontSize: "10px", color: "#3A2515", paddingTop: "1px" }}>
+                  <div className="w-20 flex-shrink-0" style={{ fontFamily: "Be Vietnam Pro", fontSize: "10px", color: "#5E4830", paddingTop: "1px" }}>
                     {r.label}
                   </div>
                   <div className={r.cls} style={{ fontFamily: "Be Vietnam Pro", fontSize: "11px", lineHeight: 1.45 }}>
@@ -1554,7 +2622,7 @@ function ProvincePanel({
               ))}
               {/* Date prominent */}
               <div className="flex gap-2 items-baseline">
-                <div className="w-20 flex-shrink-0" style={{ fontFamily: "Be Vietnam Pro", fontSize: "10px", color: "#3A2515" }}>
+                <div className="w-20 flex-shrink-0" style={{ fontFamily: "Be Vietnam Pro", fontSize: "10px", color: "#5E4830" }}>
                   Thời gian
                 </div>
                 <div style={{ fontFamily: "Playfair Display", fontSize: "13px", fontWeight: 700, color: "#C41E3A" }}>
@@ -1563,13 +2631,13 @@ function ProvincePanel({
               </div>
               {/* Founders */}
               <div className="flex gap-2">
-                <div className="w-20 flex-shrink-0" style={{ fontFamily: "Be Vietnam Pro", fontSize: "10px", color: "#3A2515", paddingTop: "2px" }}>
+                <div className="w-20 flex-shrink-0" style={{ fontFamily: "Be Vietnam Pro", fontSize: "10px", color: "#5E4830", paddingTop: "2px" }}>
                   Người lập
                 </div>
                 <div className="flex flex-wrap gap-1">
                   {province.cell.founders.map((f) => (
-                    <span key={f} className="px-1.5 py-0.5 border border-[#2A1F14] bg-[#120D08]"
-                      style={{ fontFamily: "Be Vietnam Pro", fontSize: "10px", color: "#7A6448", borderRadius: "1px" }}>
+                    <span key={f} className="px-1.5 py-0.5 border border-[#4A3826] bg-[#2A2015]"
+                      style={{ fontFamily: "Be Vietnam Pro", fontSize: "10px", color: "#96826A", borderRadius: "1px" }}>
                       {f}
                     </span>
                   ))}
@@ -1577,8 +2645,8 @@ function ProvincePanel({
               </div>
             </div>
             {/* Key event */}
-            <div className="px-3 pb-3 border-t border-[#1E150D]" style={{ paddingTop: "10px" }}>
-              <div className="mb-1" style={{ fontFamily: "Be Vietnam Pro", fontSize: "8px", letterSpacing: "0.22em", textTransform: "uppercase", color: "#3A2515" }}>
+            <div className="px-3 pb-3 border-t border-[#3C2E1C]" style={{ paddingTop: "10px" }}>
+              <div className="mb-1" style={{ fontFamily: "Be Vietnam Pro", fontSize: "8px", letterSpacing: "0.22em", textTransform: "uppercase", color: "#5E4830" }}>
                 Sự kiện nổi bật
               </div>
               <div style={{ fontFamily: "Be Vietnam Pro", fontSize: "11px", color: "#C9A84C", lineHeight: 1.6, fontStyle: "italic" }}>
@@ -1597,7 +2665,7 @@ function ProvincePanel({
           <ul className="space-y-2.5">
             {province.story.bullets.map((b, i) => (
               <li key={i} className="flex gap-2.5"
-                style={{ fontFamily: "Be Vietnam Pro", fontSize: "12px", color: "#6A5438", lineHeight: 1.6 }}>
+                style={{ fontFamily: "Be Vietnam Pro", fontSize: "12px", color: "#8A7256", lineHeight: 1.6 }}>
                 <span className="text-[#C41E3A] flex-shrink-0 mt-1" style={{ fontSize: "7px" }}>◆</span>
                 {b}
               </li>
@@ -1607,29 +2675,210 @@ function ProvincePanel({
       </div>
 
       {/* Nav footer */}
-      <div className="flex-shrink-0 border-t border-[#1E150D] px-4 py-3 flex items-center justify-between bg-[#0A0704]">
-        <button onClick={onPrev} disabled={province.order === 1}
+      <div className="flex-shrink-0 border-t border-[#3C2E1C] px-4 py-3 flex items-center justify-between bg-[#1C140B]">
+        <button onClick={onPrev} disabled={chronoIndex === 0}
           className="flex items-center gap-1.5 hover:text-[#C41E3A] transition-colors disabled:opacity-20"
-          style={{ fontFamily: "Be Vietnam Pro", fontSize: "11px", color: "#5A4030" }}>
+          style={{ fontFamily: "Be Vietnam Pro", fontSize: "11px", color: "#7C6248" }}>
           <ChevronLeft size={13} /> Trước
         </button>
         <div className="flex items-center gap-1">
-          {PROVINCES.map((p) => (
+          {PROVINCES_CHRONO.map((p, i) => (
             <div key={p.id} className="h-[3px] rounded-full transition-all duration-300"
               style={{
                 width: p.id === province.id ? "18px" : "4px",
-                background: p.order <= province.order ? "#C41E3A" : "#2A1F14",
+                background: i <= chronoIndex ? "#C41E3A" : "#4A3826",
               }}
             />
           ))}
         </div>
-        <button onClick={onNext} disabled={province.order === total}
+        <button onClick={onNext} disabled={chronoIndex === total - 1}
           className="flex items-center gap-1.5 hover:text-[#C41E3A] transition-colors disabled:opacity-20"
-          style={{ fontFamily: "Be Vietnam Pro", fontSize: "11px", color: "#5A4030" }}>
+          style={{ fontFamily: "Be Vietnam Pro", fontSize: "11px", color: "#7C6248" }}>
           Sau <ChevronRight size={13} />
         </button>
       </div>
     </div>
+  );
+}
+
+// ── Founders Directory: tra cứu người sáng lập chi bộ của cả 63 tỉnh ───────────
+// Dùng lại toàn bộ dữ liệu PROVINCES đã có (cell.founders, cell.district, cell.date) —
+// không thêm dữ liệu lịch sử mới, chỉ trình bày lại dưới dạng danh mục tra cứu theo vùng.
+
+function FoundersDirectorySection({ onSelectProvince }: { onSelectProvince: (id: string) => void }) {
+  const [query, setQuery] = useState("");
+
+  const grouped = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    const filtered = q
+      ? PROVINCES.filter(
+          (p) =>
+            p.name.toLowerCase().includes(q) ||
+            p.cell.founders.some((f) => f.toLowerCase().includes(q)) ||
+            p.cell.district.toLowerCase().includes(q),
+        )
+      : PROVINCES;
+
+    return REGION_ORDER.map((region) => ({
+      region,
+      provinces: filtered.filter((p) => REGION_MAP[p.id] === region).sort((a, b) => a.order - b.order),
+    })).filter((g) => g.provinces.length > 0);
+  }, [query]);
+
+  const totalShown = grouped.reduce((sum, g) => sum + g.provinces.length, 0);
+
+  return (
+    <section id="founders" className="relative py-28 px-6" style={{ background: "#140E07", borderTop: "1px solid #2A1F13", borderBottom: "1px solid #2A1F13" }}>
+      <div className="max-w-5xl mx-auto">
+        <motion.div initial={{ opacity: 0, y: 24 }} whileInView={{ opacity: 1, y: 0 }}
+          transition={{ duration: 1 }} viewport={{ once: true, amount: 0.4 }} className="text-center mb-12">
+          <div className="mb-6 flex items-center justify-center gap-4">
+            <div className="h-px w-12 bg-[#C9A84C]/60" />
+            <span style={{ fontFamily: "Be Vietnam Pro", fontSize: "11px", letterSpacing: "0.4em", textTransform: "uppercase", color: "#C9A84C" }}>
+              Tra cứu toàn bộ 63 tỉnh
+            </span>
+            <div className="h-px w-12 bg-[#C9A84C]/60" />
+          </div>
+          <h2 className="mb-5" style={{ fontFamily: "Playfair Display", fontSize: "clamp(30px,5vw,48px)", fontWeight: 800, color: "#F0E6C8" }}>
+            Ai Thắp Lửa Ở Từng Tỉnh?
+          </h2>
+          <p className="mx-auto max-w-2xl leading-relaxed" style={{ fontFamily: "Be Vietnam Pro", fontSize: "16px", color: "#8A7256" }}>
+            Danh sách đầy đủ những người lập chi bộ Đảng đầu tiên tại mỗi tỉnh, thành —
+            tìm theo tên tỉnh, tên người hoặc địa danh.
+          </p>
+        </motion.div>
+
+        <div className="mb-12 max-w-md mx-auto">
+          <input
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Tìm theo tên tỉnh, người sáng lập, địa danh…"
+            className="w-full px-4 py-2.5 bg-transparent outline-none transition-colors"
+            style={{
+              border: "1px solid #3C2E1C", borderRadius: "1px",
+              fontFamily: "Be Vietnam Pro", fontSize: "13px", color: "#F0E6C8",
+            }}
+          />
+          <div className="mt-2 text-center" style={{ fontFamily: "Be Vietnam Pro", fontSize: "10.5px", color: "#5E4830" }}>
+            {totalShown}/{PROVINCES.length} tỉnh thành
+          </div>
+        </div>
+
+        {totalShown === 0 ? (
+          <p className="text-center" style={{ fontFamily: "Be Vietnam Pro", fontSize: "13px", color: "#5E4830" }}>
+            Không tìm thấy kết quả phù hợp.
+          </p>
+        ) : (
+          <div className="space-y-10">
+            {grouped.map((g) => (
+              <div key={g.region}>
+                <h3 className="mb-4 flex items-baseline gap-2.5" style={{ fontFamily: "Playfair Display", fontSize: "18px", color: "#C9A84C" }}>
+                  {g.region}
+                  <span style={{ fontFamily: "Be Vietnam Pro", fontSize: "11px", color: "#5E4830" }}>· {g.provinces.length} tỉnh</span>
+                </h3>
+                <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                  {g.provinces.map((p) => (
+                    <button key={p.id} onClick={() => onSelectProvince(p.id)}
+                      className="text-left px-4 py-3 transition-colors hover:bg-white/[0.02]"
+                      style={{ border: "1px solid #3C2E1C", borderRadius: "2px", background: "rgba(255,255,255,0.015)" }}
+                      onMouseEnter={(e) => (e.currentTarget.style.borderColor = "#C41E3A66")}
+                      onMouseLeave={(e) => (e.currentTarget.style.borderColor = "#3C2E1C")}>
+                      <div className="flex items-baseline justify-between gap-2">
+                        <span style={{ fontFamily: "Playfair Display", fontSize: "15px", fontWeight: 700, color: "#F0E6C8" }}>
+                          {p.name}
+                        </span>
+                        <span style={{ fontFamily: "Be Vietnam Pro", fontSize: "10px", flexShrink: 0, color: eraColors(p.year).solid }}>
+                          {p.month}
+                        </span>
+                      </div>
+                      <div className="mt-1.5 leading-snug" style={{ fontFamily: "Be Vietnam Pro", fontSize: "11.5px", color: "#9C8768" }}>
+                        {p.cell.founders.join(", ")}
+                      </div>
+                      <div className="mt-1" style={{ fontFamily: "Be Vietnam Pro", fontSize: "10.5px", color: "#5E4830" }}>
+                        {p.cell.district}
+                      </div>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+    </section>
+  );
+}
+
+const NAV_LINKS = [
+  { id: "hero", label: "Trang chủ" },
+  { id: "figures", label: "Nhân vật" },
+  { id: "timeline", label: "Dòng thời gian" },
+  { id: "map", label: "Bản đồ" },
+  { id: "founders", label: "Người khai mở" },
+  { id: "stats", label: "Thống kê" },
+  { id: "journey", label: "Hành trình" },
+  { id: "epilogue", label: "Kết" },
+] as const;
+
+function Navbar({ onNavigate }: { onNavigate: (id: string) => void }) {
+  const [scrolled, setScrolled] = useState(false);
+  const [mobileOpen, setMobileOpen] = useState(false);
+
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 60);
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
+
+  const go = (id: string) => { onNavigate(id); setMobileOpen(false); };
+
+  return (
+    <nav className="fixed top-0 left-0 right-0 z-50 transition-all duration-500"
+      style={{
+        background: scrolled || mobileOpen ? "rgba(23,16,8,0.92)" : "transparent",
+        backdropFilter: scrolled || mobileOpen ? "blur(14px)" : "none",
+        borderBottom: scrolled || mobileOpen ? "1px solid #3C2E1C" : "1px solid transparent",
+      }}>
+      <div className="max-w-6xl mx-auto flex items-center justify-between px-6" style={{ height: "60px" }}>
+        <button onClick={() => go("hero")}
+          style={{ fontFamily: "Playfair Display", fontSize: "15px", fontWeight: 800, color: "#F0E6C8" }}>
+          Bước Chân <em style={{ color: "#C41E3A", fontStyle: "normal" }}>Đầu Tiên</em>
+        </button>
+
+        <div className="hidden md:flex items-center gap-8">
+          {NAV_LINKS.map((l) => (
+            <button key={l.id} onClick={() => go(l.id)}
+              className="hover:text-[#C9A84C] transition-colors"
+              style={{ fontFamily: "Be Vietnam Pro", fontSize: "10px", letterSpacing: "0.2em", textTransform: "uppercase", color: "#A08C6E" }}>
+              {l.label}
+            </button>
+          ))}
+        </div>
+
+        <button className="md:hidden" onClick={() => setMobileOpen((v) => !v)} aria-label="Toggle menu">
+          {mobileOpen ? <X size={18} color="#F0E6C8" /> : <Menu size={18} color="#F0E6C8" />}
+        </button>
+      </div>
+
+      <AnimatePresence>
+        {mobileOpen && (
+          <motion.div key="mobile-menu"
+            initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }}
+            transition={{ duration: 0.25 }}
+            className="md:hidden overflow-hidden" style={{ borderTop: "1px solid #3C2E1C" }}>
+            <div className="flex flex-col px-6 py-4 gap-4">
+              {NAV_LINKS.map((l) => (
+                <button key={l.id} onClick={() => go(l.id)} className="text-left"
+                  style={{ fontFamily: "Be Vietnam Pro", fontSize: "11px", letterSpacing: "0.2em", textTransform: "uppercase", color: "#A08C6E" }}>
+                  {l.label}
+                </button>
+              ))}
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </nav>
   );
 }
 
@@ -1650,34 +2899,47 @@ export default function App() {
   };
 
   const handleNext = () => {
-    const idx = PROVINCES.findIndex((p) => p.id === activeId);
-    if (idx < PROVINCES.length - 1) selectProvince(PROVINCES[idx + 1].id);
+    const idx = PROVINCES_CHRONO.findIndex((p) => p.id === activeId);
+    if (idx < PROVINCES_CHRONO.length - 1) selectProvince(PROVINCES_CHRONO[idx + 1].id);
   };
   const handlePrev = () => {
-    const idx = PROVINCES.findIndex((p) => p.id === activeId);
-    if (idx > 0) selectProvince(PROVINCES[idx - 1].id);
+    const idx = PROVINCES_CHRONO.findIndex((p) => p.id === activeId);
+    if (idx > 0) selectProvince(PROVINCES_CHRONO[idx - 1].id);
   };
   const handleClose = () => { setActiveId(null); setIsPlaying(false); };
 
-  // Auto-play engine
+  // Auto-play engine — advances through provinces in chronological (year-founded) order
   useEffect(() => {
     if (!isPlaying) { if (autoRef.current) clearTimeout(autoRef.current); return; }
-    const idx = PROVINCES.findIndex((p) => p.id === activeId);
+    const idx = PROVINCES_CHRONO.findIndex((p) => p.id === activeId);
     const next = idx + 1;
-    if (next >= PROVINCES.length) { setIsPlaying(false); return; }
-    autoRef.current = setTimeout(() => selectProvince(PROVINCES[next].id, false), 2800);
+    if (next >= PROVINCES_CHRONO.length) { setIsPlaying(false); return; }
+    autoRef.current = setTimeout(() => selectProvince(PROVINCES_CHRONO[next].id, false), 2800);
     return () => { if (autoRef.current) clearTimeout(autoRef.current); };
   }, [isPlaying, activeId]);
 
   const startAuto = () => {
-    if (!activeId) selectProvince(PROVINCES[0].id, false);
+    if (!activeId) selectProvince(PROVINCES_CHRONO[0].id, false);
     setIsPlaying(true);
   };
 
   const activeProvince = activeId ? PROVINCES.find((p) => p.id === activeId) : null;
 
+  const scrollToSection = (id: string) => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    const y = el.getBoundingClientRect().top + window.scrollY - 60;
+    window.scrollTo({ top: y, behavior: "smooth" });
+  };
+
+  const jumpToProvince = (id: string) => {
+    selectProvince(id);
+    scrollToSection("map");
+  };
+
   return (
-    <div style={{ background: "#080604", color: "#F0E6C8" }} className="overflow-x-hidden">
+    <div style={{ background: "#171008", color: "#F0E6C8" }} className="overflow-x-hidden">
+      <Navbar onNavigate={scrollToSection} />
       <style>{`
         @keyframes pingPulse {
           0%, 100% { opacity: 1; transform: scale(1); }
@@ -1703,16 +2965,16 @@ export default function App() {
       }} />
 
       {/* ── Hero ─────────────────────────────────────────────────────────── */}
-      <section className="relative flex items-center justify-center overflow-hidden" style={{ height: "100vh" }}>
+      <section id="hero" className="relative flex items-center justify-center overflow-hidden" style={{ height: "100vh" }}>
         <div aria-hidden="true" className="absolute inset-0 bg-cover bg-center" style={{
-          backgroundImage: "url('https://images.unsplash.com/photo-1558618666-fcd25c85cd64?w=1920&h=1080&fit=crop&auto=format')",
-          filter: "sepia(0.9) brightness(0.2) contrast(1.3)", transform: "scale(1.05)",
+          backgroundImage: "url('https://upload.wikimedia.org/wikipedia/commons/b/bd/1924_Victoria_Harbour%2C_Hong_Kong.jpg')",
+          filter: "sepia(0.75) brightness(0.34) contrast(1.2)", transform: "scale(1.05)",
         }} />
         <div aria-hidden="true" className="absolute inset-0" style={{
-          background: "radial-gradient(ellipse 110% 100% at 50% 55%, rgba(8,6,4,0.15) 0%, rgba(8,6,4,0.92) 100%)",
+          background: "radial-gradient(ellipse 110% 100% at 50% 55%, rgba(23,16,8,0.1) 0%, rgba(23,16,8,0.78) 100%)",
         }} />
         <div aria-hidden="true" className="absolute inset-x-0 bottom-0"
-          style={{ height: "200px", background: "linear-gradient(to bottom, transparent, #080604)" }} />
+          style={{ height: "200px", background: "linear-gradient(to bottom, transparent, #171008)" }} />
 
         <div className="relative z-10 text-center px-6 max-w-4xl mx-auto">
           <motion.div initial={{ opacity: 0, y: 40 }} animate={{ opacity: 1, y: 0 }}
@@ -1733,7 +2995,7 @@ export default function App() {
               Của Đảng
             </h1>
             <p className="mx-auto max-w-xl leading-relaxed"
-              style={{ fontFamily: "Be Vietnam Pro", fontSize: "clamp(14px,1.6vw,16px)", color: "#8A7050" }}>
+              style={{ fontFamily: "Be Vietnam Pro", fontSize: "clamp(14px,1.6vw,16px)", color: "#A08C6E" }}>
               Từ một cuộc họp bí mật tại Hồng Kông, ngọn lửa cách mạng lan rộng khắp dải đất hình chữ S.
               Mỗi huyện, mỗi làng — một chi bộ mới thắp lên trong đêm tối.
             </p>
@@ -1750,38 +3012,44 @@ export default function App() {
         </div>
       </section>
 
+      {/* ── Historical Figures ───────────────────────────────────────────── */}
+      <FiguresSection onSelectProvince={jumpToProvince} />
+
+      {/* ── National Timeline ────────────────────────────────────────────── */}
+      <TimelineSection />
+
       {/* ── Full-screen Map ───────────────────────────────────────────────── */}
-      <section ref={mapRef} className="relative" style={{ height: "100vh", overflow: "hidden" }}>
+      <section id="map" ref={mapRef} className="relative" style={{ height: "100vh", overflow: "hidden" }}>
 
         {/* Map fills 100% */}
-        <div className="absolute inset-0 bg-[#080604]">
+        <div className="absolute inset-0 bg-[#171008]">
           <VietnamMap litProvinces={litProvinces} activeId={activeId} onSelect={selectProvince} />
         </div>
 
         {/* Vignette */}
         <div aria-hidden="true" className="absolute inset-0 pointer-events-none" style={{
-          background: "radial-gradient(ellipse 85% 85% at 50% 50%, transparent 35%, rgba(3,2,1,0.75) 100%)",
+          background: "radial-gradient(ellipse 85% 85% at 50% 50%, transparent 35%, rgba(20,14,7,0.55) 100%)",
         }} />
 
         {/* Top-left label */}
         <div className="absolute top-6 left-6 z-10">
-          <div style={{ fontFamily: "Be Vietnam Pro", fontSize: "9px", letterSpacing: "0.38em", textTransform: "uppercase", color: "#3A2515" }}>
+          <div style={{ fontFamily: "Be Vietnam Pro", fontSize: "9px", letterSpacing: "0.38em", textTransform: "uppercase", color: "#5E4830" }}>
             Bản đồ lan rộng · 1929 – 1949
           </div>
           <div className="mt-1.5 flex items-center gap-2">
             <div className="h-px w-8" style={{ background: "#C41E3A" }} />
-            <span style={{ fontFamily: "Be Vietnam Pro", fontSize: "8px", color: "#4A3520" }}>
+            <span style={{ fontFamily: "Be Vietnam Pro", fontSize: "8px", color: "#6E5638" }}>
               {litProvinces.size}/{PROVINCES.length} tỉnh thành lập
             </span>
           </div>
           <div className="mt-2 flex items-center gap-3">
             <div className="flex items-center gap-1.5">
               <div className="w-2 h-2 rounded-full" style={{ background: ERA_COLORS.early.solid }} />
-              <span style={{ fontFamily: "Be Vietnam Pro", fontSize: "8px", color: "#4A3520" }}>1929–1930</span>
+              <span style={{ fontFamily: "Be Vietnam Pro", fontSize: "8px", color: "#6E5638" }}>1929–1930</span>
             </div>
             <div className="flex items-center gap-1.5">
               <div className="w-2 h-2 rounded-full" style={{ background: ERA_COLORS.later.solid }} />
-              <span style={{ fontFamily: "Be Vietnam Pro", fontSize: "8px", color: "#4A3520" }}>Sau 1930</span>
+              <span style={{ fontFamily: "Be Vietnam Pro", fontSize: "8px", color: "#6E5638" }}>Sau 1930</span>
             </div>
           </div>
         </div>
@@ -1791,8 +3059,8 @@ export default function App() {
           style={{ right: activeId ? "calc(388px + 20px)" : "20px" }}>
           <button
             onClick={activeId ? () => setIsPlaying((v) => !v) : startAuto}
-            className="flex items-center gap-2 px-4 py-2 border border-[#2A1C0E] bg-[rgba(8,6,4,0.82)] hover:border-[#C41E3A] transition-colors"
-            style={{ fontFamily: "Be Vietnam Pro", fontSize: "10px", color: "#7A6448", letterSpacing: "0.12em", borderRadius: "1px" }}>
+            className="flex items-center gap-2 px-4 py-2 border border-[#4A3620] bg-[rgba(23,16,8,0.7)] hover:border-[#C41E3A] transition-colors"
+            style={{ fontFamily: "Be Vietnam Pro", fontSize: "10px", color: "#96826A", letterSpacing: "0.12em", borderRadius: "1px" }}>
             {isPlaying
               ? <><Pause size={11} color="#C9A84C" /> Tạm dừng</>
               : <><Play size={11} color="#C41E3A" /> {activeId ? "Tiếp tục" : "Tự động khám phá"}</>}
@@ -1801,11 +3069,11 @@ export default function App() {
 
         {/* Bottom timeline */}
         <div className="absolute bottom-0 left-0 right-0 z-10 pointer-events-none"
-          style={{ height: "90px", background: "linear-gradient(to top, rgba(3,2,1,0.95), transparent)" }} />
+          style={{ height: "90px", background: "linear-gradient(to top, rgba(20,14,7,0.82), transparent)" }} />
         <div className="absolute bottom-5 left-0 right-0 z-20 flex justify-center px-6"
           style={{ paddingRight: activeId ? "408px" : "24px" }}>
           <div className="flex items-end gap-4 overflow-x-auto pb-1" style={{ scrollbarWidth: "none" }}>
-            {PROVINCES.map((p) => {
+            {PROVINCES_CHRONO.map((p) => {
               const isLit = litProvinces.has(p.id);
               const isActive = activeId === p.id;
               return (
@@ -1814,14 +3082,14 @@ export default function App() {
                   style={{ opacity: isLit ? 1 : 0.3 }}>
                   <span style={{
                     fontFamily: "Be Vietnam Pro", fontSize: "8px", whiteSpace: "nowrap",
-                    color: isActive ? "#F0E6C8" : "#5A4030", transition: "color 0.3s",
+                    color: isActive ? "#F0E6C8" : "#7C6248", transition: "color 0.3s",
                   }}>
                     {p.name.split("—")[0].trim().split(" ").pop()}
                   </span>
                   <div style={{
                     width: isActive ? "10px" : "6px", height: isActive ? "10px" : "6px",
                     borderRadius: "50%", transition: "all 0.3s",
-                    background: isLit ? eraColors(p.year).solid : "#2A1C0E",
+                    background: isLit ? eraColors(p.year).solid : "#4A3620",
                     boxShadow: isActive ? `0 0 10px ${eraColors(p.year).mid}` : "none",
                   }} />
                 </button>
@@ -1836,7 +3104,7 @@ export default function App() {
             <motion.div key="hint"
               initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
               className="absolute bottom-24 left-1/2 -translate-x-1/2 z-10 pointer-events-none">
-              <div style={{ fontFamily: "Be Vietnam Pro", fontSize: "10px", letterSpacing: "0.3em", textTransform: "uppercase", color: "#3A2515", whiteSpace: "nowrap" }}>
+              <div style={{ fontFamily: "Be Vietnam Pro", fontSize: "10px", letterSpacing: "0.3em", textTransform: "uppercase", color: "#5E4830", whiteSpace: "nowrap" }}>
                 Nhấn vào tỉnh trên bản đồ để khám phá
               </div>
             </motion.div>
@@ -1852,7 +3120,7 @@ export default function App() {
               exit={{ x: "100%", opacity: 0 }}
               transition={{ duration: 0.42, ease: [0.22, 1, 0.36, 1] }}
               className="absolute top-0 right-0 h-full z-30 flex flex-col"
-              style={{ width: "388px", background: "rgba(8,6,4,0.95)", backdropFilter: "blur(14px)", borderLeft: "1px solid #1E150D" }}>
+              style={{ width: "388px", background: "rgba(23,16,8,0.9)", backdropFilter: "blur(14px)", borderLeft: "1px solid #3C2E1C" }}>
               <ProvincePanel
                 province={activeProvince}
                 total={PROVINCES.length}
@@ -1865,14 +3133,23 @@ export default function App() {
         </AnimatePresence>
       </section>
 
+      {/* ── Founders Directory ───────────────────────────────────────────── */}
+      <FoundersDirectorySection onSelectProvince={jumpToProvince} />
+
+      {/* ── Stats Overview ───────────────────────────────────────────────── */}
+      <StatsSection provinces={PROVINCES} />
+
+      {/* ── Journey (post-1930) ──────────────────────────────────────────── */}
+      <JourneySection />
+
       {/* ── Epilogue ─────────────────────────────────────────────────────── */}
-      <section className="relative py-32 px-6 overflow-hidden">
+      <section id="epilogue" className="relative py-32 px-6 overflow-hidden">
         <div aria-hidden="true" className="absolute inset-0 bg-cover bg-center" style={{
-          backgroundImage: "url('https://images.unsplash.com/photo-1599571234909-29ed5d1321d6?w=1920&h=700&fit=crop&auto=format')",
-          filter: "sepia(1) brightness(0.13) contrast(1.2)",
+          backgroundImage: "url('https://upload.wikimedia.org/wikipedia/commons/thumb/f/ff/Ba_Dinh_Square_September_2nd%2C_1945.jpg/1280px-Ba_Dinh_Square_September_2nd%2C_1945.jpg')",
+          filter: "sepia(0.85) brightness(0.3) contrast(1.15)",
         }} />
         <div aria-hidden="true" className="absolute inset-0" style={{
-          background: "linear-gradient(to bottom, #080604 0%, transparent 20%, transparent 80%, #080604 100%)",
+          background: "linear-gradient(to bottom, #171008 0%, transparent 20%, transparent 80%, #171008 100%)",
         }} />
         <div className="relative z-10 max-w-2xl mx-auto text-center">
           <motion.div initial={{ opacity: 0, y: 30 }} whileInView={{ opacity: 1, y: 0 }}
@@ -1883,7 +3160,7 @@ export default function App() {
               Ngọn Lửa Đã Thắp
             </h2>
             <p className="mb-8 leading-relaxed"
-              style={{ fontFamily: "Be Vietnam Pro", fontSize: "14px", color: "#6A5438" }}>
+              style={{ fontFamily: "Be Vietnam Pro", fontSize: "14px", color: "#8A7256" }}>
               Từ những huyện nghèo, nhà máy bụi than, lớp học ban đêm trong ánh đèn dầu —
               Đảng Cộng sản Việt Nam xây nên một mạng lưới vô hình nhưng bền vững,
               kết nối con người và mảnh đất thành một ý chí không thể bẻ gãy.
@@ -1891,7 +3168,7 @@ export default function App() {
             <p style={{ fontFamily: "Playfair Display", fontSize: "18px", color: "#C41E3A", fontStyle: "italic" }}>
               "Không có gì quý hơn độc lập, tự do."
             </p>
-            <p className="mt-2" style={{ fontFamily: "Be Vietnam Pro", fontSize: "10px", color: "#3A2515", letterSpacing: "0.25em" }}>
+            <p className="mt-2" style={{ fontFamily: "Be Vietnam Pro", fontSize: "10px", color: "#5E4830", letterSpacing: "0.25em" }}>
               — Hồ Chí Minh
             </p>
           </motion.div>
@@ -1899,7 +3176,7 @@ export default function App() {
       </section>
 
       <div className="py-6 text-center"
-        style={{ fontFamily: "Be Vietnam Pro", fontSize: "9px", color: "#1E150D", letterSpacing: "0.3em" }}>
+        style={{ fontFamily: "Be Vietnam Pro", fontSize: "9px", color: "#3C2E1C", letterSpacing: "0.3em" }}>
         ĐẢNG CỘNG SẢN VIỆT NAM · THÀNH LẬP 03/02/1930
       </div>
     </div>
