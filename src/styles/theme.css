@@ -179,3 +179,13 @@
     line-height: 1.5;
   }
 }
+
+/* Ambient pulse used on portrait rings / accent bars so cards don't read as static. */
+@keyframes pulse-glow {
+  0%, 100% { box-shadow: 0 0 0 0 var(--glow-color, rgba(201, 168, 76, 0)); }
+  50% { box-shadow: 0 0 14px 2px var(--glow-color, rgba(201, 168, 76, 0.45)); }
+}
+
+.animate-pulse-glow {
+  animation: pulse-glow 3.2s ease-in-out infinite;
+}
