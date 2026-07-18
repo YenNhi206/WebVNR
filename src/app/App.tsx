@@ -2,7 +2,7 @@ import { useState, useEffect, useMemo, useRef } from "react";
 import type { ComponentType, CSSProperties } from "react";
 import { motion, AnimatePresence } from "motion/react";
 import { ComposableMap, Geographies, Geography, Marker } from "react-simple-maps";
-import { X, ChevronLeft, ChevronRight, ChevronDown, Play, Pause, Menu, Percent, Clock, Trophy, Mountain } from "lucide-react";
+import { X, ChevronLeft, ChevronRight, ChevronDown, Play, Pause, Menu, Percent, Clock, Trophy, Mountain, Users, Code2 } from "lucide-react";
 import VN_GEO from "./data/vietnam-provinces.geo.json";
 
 // Real administrative boundaries for all 63 provinces/cities (pre-2025 merger),
@@ -2818,6 +2818,21 @@ const NAV_LINKS = [
   { id: "stats", label: "Thống kê" },
   { id: "journey", label: "Hành trình" },
   { id: "epilogue", label: "Kết" },
+  { id: "credits", label: "Về nhóm" },
+] as const;
+
+// Team behind this project (VRN202)
+const TEAM_MEMBERS = [
+  { name: "Trịnh Bích Trầm", id: "SE181958" },
+  { name: "Võ Yến Nhi", id: "SE181985" },
+  { name: "Võ Thị Thanh Ngân", id: "SE170564" },
+  { name: "Nguyễn Hải Đăng", id: "SA150152" },
+  { name: "Lê Thị Thúy Vy", id: "SS170431" },
+] as const;
+
+const TOOLS_USED = [
+  "React 18", "TypeScript", "Vite", "Tailwind CSS", "Motion (Framer Motion)",
+  "react-simple-maps", "Radix UI", "Lucide Icons", "Figma Make", "GitHub", "Vercel",
 ] as const;
 
 function Navbar({ onNavigate }: { onNavigate: (id: string) => void }) {
@@ -3172,6 +3187,67 @@ export default function App() {
               — Hồ Chí Minh
             </p>
           </motion.div>
+        </div>
+      </section>
+
+      {/* ── Credits: Team & Tools ────────────────────────────────────────── */}
+      <section id="credits" className="relative py-28 px-6" style={{ borderTop: "1px solid #2A1F13" }}>
+        <div className="max-w-5xl mx-auto">
+          <motion.div initial={{ opacity: 0, y: 24 }} whileInView={{ opacity: 1, y: 0 }}
+            transition={{ duration: 1 }} viewport={{ once: true, amount: 0.4 }} className="text-center mb-16">
+            <div className="mb-6 flex items-center justify-center gap-4">
+              <div className="h-px w-12 bg-[#C41E3A]/60" />
+              <span style={{ fontFamily: "Be Vietnam Pro", fontSize: "11px", letterSpacing: "0.4em", textTransform: "uppercase", color: "#C9A84C" }}>
+                Hậu trường dự án
+              </span>
+              <div className="h-px w-12 bg-[#C41E3A]/60" />
+            </div>
+            <h2 className="mb-5" style={{ fontFamily: "Playfair Display", fontSize: "clamp(30px,5vw,48px)", fontWeight: 800, color: "#F0E6C8" }}>
+              Về Nhóm Thực Hiện
+            </h2>
+            <p className="mx-auto max-w-2xl leading-relaxed" style={{ fontFamily: "Be Vietnam Pro", fontSize: "16px", color: "#8A7256" }}>
+              Dự án học phần VRN202 — được nghiên cứu, thiết kế và xây dựng bởi nhóm sinh viên FPT University.
+            </p>
+          </motion.div>
+
+          <div className="mb-8 flex items-center gap-3">
+            <Users size={16} color="#C41E3A" />
+            <h3 style={{ fontFamily: "Playfair Display", fontSize: "20px", color: "#F0E6C8" }}>Thành viên nhóm</h3>
+          </div>
+          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-4 mb-20">
+            {TEAM_MEMBERS.map((m, i) => (
+              <motion.div key={m.id} initial={{ opacity: 0, y: 16 }} whileInView={{ opacity: 1, y: 0 }}
+                whileHover={{ y: -4, borderColor: "#C41E3A" }} transition={{ duration: 0.5, delay: i * 0.05 }}
+                viewport={{ once: true, amount: 0.4 }}
+                className="px-4 py-5 text-center transition-colors"
+                style={{ border: "1px solid #3C2E1C", borderRadius: "2px", background: "rgba(60,46,28,0.12)" }}>
+                <div style={{ fontFamily: "Playfair Display", fontSize: "15px", color: "#F0E6C8", fontWeight: 700 }}>
+                  {m.name}
+                </div>
+                <div className="mt-2" style={{ fontFamily: "Be Vietnam Pro", fontSize: "10px", letterSpacing: "0.15em", color: "#C9A84C" }}>
+                  {m.id}
+                </div>
+              </motion.div>
+            ))}
+          </div>
+
+          <div className="mb-8 flex items-center gap-3">
+            <Code2 size={16} color="#C41E3A" />
+            <h3 style={{ fontFamily: "Playfair Display", fontSize: "20px", color: "#F0E6C8" }}>Công nghệ &amp; công cụ sử dụng</h3>
+          </div>
+          <div className="flex flex-wrap gap-3">
+            {TOOLS_USED.map((t, i) => (
+              <motion.span key={t} initial={{ opacity: 0, scale: 0.92 }} whileInView={{ opacity: 1, scale: 1 }}
+                transition={{ duration: 0.4, delay: i * 0.03 }} viewport={{ once: true, amount: 0.4 }}
+                className="px-4 py-2"
+                style={{
+                  fontFamily: "Be Vietnam Pro", fontSize: "12px", color: "#A08C6E",
+                  border: "1px solid #3C2E1C", borderRadius: "999px", background: "rgba(23,16,8,0.4)",
+                }}>
+                {t}
+              </motion.span>
+            ))}
+          </div>
         </div>
       </section>
 
