@@ -1819,6 +1819,16 @@ interface HistoricalFigure {
 // Portrait photos sourced from Wikimedia Commons (public domain / CC-BY, verified before use).
 const HISTORICAL_FIGURES: HistoricalFigure[] = [
   {
+    id: "tran-phu",
+    name: "Trần Phú",
+    callName: "Phú",
+    years: "1904–1931",
+    role: "Tổng Bí thư đầu tiên của Đảng (10/1930–1931)",
+    bio: "Sinh tại Đức Thọ, Hà Tĩnh, ông sang Liên Xô học tại Đại học Phương Đông trước khi về nước năm 1930, trực tiếp soạn thảo Luận cương chính trị tháng 10/1930 — văn kiện xác định đường lối cách mạng đầu tiên của Đảng. Tại Hội nghị Trung ương lần thứ nhất (10/1930), ông được bầu làm Tổng Bí thư đầu tiên của Đảng Cộng sản Đông Dương. Bị thực dân Pháp bắt tại Sài Gòn tháng 4/1931, ông hy sinh trong nhà tù ngày 6/9/1931 khi mới 27 tuổi, để lại lời nhắn \"Hãy giữ vững chí khí chiến đấu\".",
+    provinceIds: ["ha-tinh", "sai-gon"],
+    portrait: "https://upload.wikimedia.org/wikipedia/commons/thumb/a/ad/Tran_Phu.gif/250px-Tran_Phu.gif",
+  },
+  {
     id: "nguyen-van-cu",
     name: "Nguyễn Văn Cừ",
     callName: "Cừ",
@@ -1873,8 +1883,8 @@ const HISTORICAL_FIGURES: HistoricalFigure[] = [
     name: "Lê Hồng Phong",
     callName: "Phong",
     years: "1902–1942",
-    role: "Tổng Bí thư đầu tiên do Đại hội Đảng bầu ra (Đại hội I, 1935)",
-    bio: "Người Nghệ An từng học quân sự và chính trị tại Liên Xô, tham gia xây dựng chi bộ Ba Son - Sài Gòn từ những ngày đầu. Sau khi Tổng Bí thư đầu tiên của Đảng — Trần Phú — hy sinh (1931) và tổ chức trong nước gần như tan vỡ vì khủng bố trắng, ông được bầu làm Tổng Bí thư tại Đại hội I ở Ma Cao (1935), mở đầu hành trình 13 kỳ Đại hội của Đảng. Chồng của nữ chiến sĩ cách mạng Nguyễn Thị Minh Khai, ông bị Pháp bắt nhiều lần và hy sinh tại Côn Đảo năm 1942, đúng ngày sinh nhật tuổi 40.",
+    role: "Tổng Bí thư thứ hai của Đảng — người đầu tiên do một Đại hội Đảng bầu ra (Đại hội I, 1935)",
+    bio: "Người Nghệ An từng học quân sự và chính trị tại Liên Xô, tham gia xây dựng chi bộ Ba Son - Sài Gòn từ những ngày đầu. Sau khi Tổng Bí thư đầu tiên của Đảng — Trần Phú — hy sinh (1931) và tổ chức trong nước gần như tan vỡ vì khủng bố trắng, ông được bầu làm Tổng Bí thư tại Đại hội I ở Ma Cao (1935), mở đầu hành trình 14 kỳ Đại hội của Đảng. Chồng của nữ chiến sĩ cách mạng Nguyễn Thị Minh Khai, ông bị Pháp bắt nhiều lần và hy sinh tại Côn Đảo năm 1942, đúng ngày sinh nhật tuổi 40.",
     provinceIds: ["sai-gon"],
     portrait: "https://upload.wikimedia.org/wikipedia/commons/thumb/1/16/Le_Hong_Phong.gif/250px-Le_Hong_Phong.gif",
   },
@@ -1976,22 +1986,35 @@ interface Congress {
 
 // Official/documentary portraits of each elected leader, sourced from Wikimedia Commons.
 const PORTRAITS = {
+  tranPhu: "https://upload.wikimedia.org/wikipedia/commons/thumb/a/ad/Tran_Phu.gif/250px-Tran_Phu.gif",
   leHongPhong: "https://upload.wikimedia.org/wikipedia/commons/thumb/1/16/Le_Hong_Phong.gif/250px-Le_Hong_Phong.gif",
   truongChinh: "https://upload.wikimedia.org/wikipedia/commons/thumb/2/26/Truong_Chinh_circa_1951.jpg/250px-Truong_Chinh_circa_1951.jpg",
   leDuan: "https://upload.wikimedia.org/wikipedia/commons/thumb/0/04/Le_Duan.jpg/250px-Le_Duan.jpg",
   nguyenVanLinh: "https://upload.wikimedia.org/wikipedia/commons/thumb/3/37/Nguyen_Van_Linh_1986.jpg/250px-Nguyen_Van_Linh_1986.jpg",
   doMuoi: "https://upload.wikimedia.org/wikipedia/commons/thumb/f/fb/Do_Muoi_cropped.jpg/250px-Do_Muoi_cropped.jpg",
+  leKhaPhieu: "https://upload.wikimedia.org/wikipedia/commons/thumb/2/2f/Le_Kha_Phieu.JPG/250px-Le_Kha_Phieu.JPG",
   nongDucManh: "https://upload.wikimedia.org/wikipedia/commons/thumb/0/00/Nong_Duc_Manh_2010.jpg/250px-Nong_Duc_Manh_2010.jpg",
   nguyenPhuTrong: "https://upload.wikimedia.org/wikipedia/commons/thumb/a/a8/Nguyen_Phu_Trong_HN2023.jpg/250px-Nguyen_Phu_Trong_HN2023.jpg",
+  toLam: "https://upload.wikimedia.org/wikipedia/commons/thumb/2/23/T%C3%B4_L%C3%A2m_20260519_%28cropped%29.jpg/250px-T%C3%B4_L%C3%A2m_20260519_%28cropped%29.jpg",
 };
 
 const PARTY_CONGRESSES: Congress[] = [
   {
+    numeral: "0", date: "10/1930", venue: "Hương Cảng, Trung Quốc", secretary: "Trần Phú", portrait: PORTRAITS.tranPhu,
+    highlight: "Tổng Bí thư đầu tiên của Đảng, thông qua Luận cương chính trị",
+    context: "Đồng chí Trần Phú (1904–1931), quê Hà Tĩnh, được bổ sung vào Ban Chấp hành Trung ương lâm thời và trực tiếp soạn thảo Luận cương chính trị tháng 10/1930 — văn kiện xác định đường lối cách mạng của Đảng trong thời kỳ đầu. Tại Hội nghị lần thứ nhất Ban Chấp hành Trung ương Đảng (10/1930), Luận cương chính trị được thông qua và đồng chí được bầu làm Tổng Bí thư đầu tiên của Đảng.",
+    bullets: [
+      "Thông qua Luận cương chính trị tháng 10/1930 do Trần Phú soạn thảo",
+      "Trần Phú được bầu làm Tổng Bí thư đầu tiên của Đảng Cộng sản Đông Dương",
+      "Tháng 4/1931, bị thực dân Pháp bắt; hy sinh ngày 6/9/1931 ở tuổi 27, để lại lời nhắn \"Hãy giữ vững chí khí chiến đấu\"",
+    ],
+  },
+  {
     numeral: "I", date: "27–31/3/1935", venue: "Ma Cao, Trung Quốc", secretary: "Lê Hồng Phong", portrait: PORTRAITS.leHongPhong,
     highlight: "Khôi phục hệ thống tổ chức Đảng sau thời kỳ khủng bố trắng 1930–1931",
-    context: "Họp ở nước ngoài vì Đảng vừa trải qua cuộc khủng bố trắng của thực dân Pháp sau cao trào Xô viết Nghệ-Tĩnh, phần lớn tổ chức trong nước bị tan vỡ, nhiều cán bộ chủ chốt bị bắt hoặc hy sinh (Trần Phú — Tổng Bí thư đầu tiên của Đảng, bầu tại Hội nghị Trung ương 10/1930 — hy sinh năm 1931).",
+    context: "Họp ở nước ngoài vì Đảng vừa trải qua cuộc khủng bố trắng của thực dân Pháp sau cao trào Xô viết Nghệ-Tĩnh, phần lớn tổ chức trong nước bị tan vỡ, nhiều cán bộ chủ chốt bị bắt hoặc hy sinh (Trần Phú — Tổng Bí thư đầu tiên của Đảng, bầu tại Hội nghị Trung ương 10/1930 — hy sinh năm 1931). Lê Hồng Phong là Tổng Bí thư thứ hai, đầu tiên do một Đại hội Đảng trực tiếp bầu ra.",
     bullets: [
-      "Bầu Ban Chấp hành Trung ương mới, cử Lê Hồng Phong làm Tổng Bí thư",
+      "Bầu Ban Chấp hành Trung ương mới, cử Lê Hồng Phong làm Tổng Bí thư thứ hai của Đảng",
       "Đề ra nhiệm vụ khôi phục hệ thống tổ chức Đảng và các đoàn thể quần chúng",
       "Thông qua Nghị quyết chính trị và Điều lệ Đảng sửa đổi",
     ],
@@ -2011,6 +2034,7 @@ const PARTY_CONGRESSES: Congress[] = [
     highlight: "Đề ra nhiệm vụ song song: xây dựng CNXH ở miền Bắc, đấu tranh giải phóng miền Nam",
     context: "Tổ chức tại Hà Nội sau khi miền Bắc hoàn toàn giải phóng (1954) nhưng đất nước còn tạm chia làm hai miền theo Hiệp định Genève, đặt ra yêu cầu xác định chiến lược cách mạng cho từng miền.",
     bullets: [
+      "Bầu Lê Duẩn làm Bí thư thứ nhất; Hồ Chí Minh tiếp tục giữ cương vị Chủ tịch Đảng",
       "Xác định cách mạng xã hội chủ nghĩa ở miền Bắc giữ vai trò quyết định nhất với cả nước",
       "Cách mạng dân tộc dân chủ nhân dân ở miền Nam giữ vai trò quyết định trực tiếp với sự nghiệp giải phóng miền Nam",
       "Thông qua kế hoạch 5 năm lần thứ nhất (1961–1965) xây dựng cơ sở vật chất CNXH ở miền Bắc",
@@ -2067,6 +2091,16 @@ const PARTY_CONGRESSES: Congress[] = [
     ],
   },
   {
+    numeral: "TW4", date: "12/1997 – 4/2001", venue: "Hà Nội (Hội nghị Trung ương 4, khóa VIII)", secretary: "Lê Khả Phiêu", portrait: PORTRAITS.leKhaPhieu,
+    highlight: "Đẩy mạnh xây dựng, chỉnh đốn Đảng, chống quan liêu, tham nhũng",
+    context: "Đồng chí Lê Khả Phiêu (1931–2020), quê Thanh Hóa, trưởng thành trong Quân đội nhân dân Việt Nam, mang quân hàm Thượng tướng, từng giữ chức Chủ nhiệm Tổng cục Chính trị. Tháng 12/1997, tại Hội nghị lần thứ tư Ban Chấp hành Trung ương Đảng khóa VIII, ông được bầu làm Tổng Bí thư, kế nhiệm đồng chí Đỗ Mười, và giữ chức vụ này đến tháng 4/2001 khi đồng chí Nông Đức Mạnh kế nhiệm.",
+    bullets: [
+      "Được bầu làm Tổng Bí thư giữa nhiệm kỳ khóa VIII, kế nhiệm Đỗ Mười",
+      "Chú trọng xây dựng, chỉnh đốn Đảng, đấu tranh chống quan liêu, tham nhũng, lãng phí",
+      "Tiếp tục thúc đẩy công cuộc đổi mới, công nghiệp hóa, hiện đại hóa đất nước",
+    ],
+  },
+  {
     numeral: "IX", date: "19–22/4/2001", venue: "Hà Nội", secretary: "Nông Đức Mạnh", portrait: PORTRAITS.nongDucManh,
     highlight: "Bổ sung, phát triển Cương lĩnh 1991 cho thế kỷ XXI",
     context: "Đại hội đầu tiên của thế kỷ XXI, tổng kết chặng đường phát triển của đất nước và của Đảng qua thế kỷ XX.",
@@ -2116,6 +2150,16 @@ const PARTY_CONGRESSES: Congress[] = [
       "Tiếp tục nhấn mạnh xây dựng, chỉnh đốn Đảng và hệ thống chính trị trong sạch, vững mạnh",
     ],
   },
+  {
+    numeral: "XIV", date: "19–23/1/2026", venue: "Hà Nội", secretary: "Tô Lâm", portrait: PORTRAITS.toLam,
+    highlight: "\"Đoàn kết – Dân chủ – Kỷ cương – Đột phá – Phát triển\", hướng tới tầm nhìn 2045",
+    context: "Được tổ chức với phương châm \"Đoàn kết – Dân chủ – Kỷ cương – Đột phá – Phát triển\", Đại hội tập trung đánh giá kết quả thực hiện Nghị quyết Đại hội XIII, xác định đường lối và mục tiêu phát triển đất nước giai đoạn 2026–2030, hướng tới tầm nhìn đến năm 2045. Ngày 23/1/2026, Ban Chấp hành Trung ương khóa XIV đã thống nhất tuyệt đối bầu đồng chí Tô Lâm tiếp tục giữ chức Tổng Bí thư.",
+    bullets: [
+      "Đánh giá kết quả thực hiện Nghị quyết Đại hội XIII, xác định mục tiêu phát triển 2026–2030",
+      "Nhấn mạnh phát triển nhanh, bền vững, nâng cao đời sống nhân dân, tăng cường tự chủ chiến lược",
+      "Bầu đồng chí Tô Lâm tiếp tục giữ chức Tổng Bí thư, kế nhiệm chính mình từ khóa XIII",
+    ],
+  },
 ];
 
 function JourneySection() {
@@ -2134,7 +2178,7 @@ function JourneySection() {
             <div className="h-px w-12 bg-[#C9A84C]/60" />
           </div>
           <h2 className="mb-5" style={{ fontFamily: "Playfair Display", fontSize: "clamp(30px,5vw,48px)", fontWeight: 800, color: "#F0E6C8" }}>
-            13 Kỳ Đại Hội, Một Con Đường
+            14 Kỳ Đại Hội, Một Con Đường
           </h2>
           <p className="mx-auto max-w-2xl leading-relaxed" style={{ fontFamily: "Be Vietnam Pro", fontSize: "16px", color: "#8A7256" }}>
             Từ hội nghị hợp nhất 1930 tới nay, mỗi kỳ Đại hội toàn quốc đánh dấu một bước ngoặt
@@ -2444,6 +2488,42 @@ function TimelineSection() {
 
 // ── Vietnam Map ───────────────────────────────────────────────────────────────
 
+// Hoàng Sa & Trường Sa — quần đảo thuộc chủ quyền Việt Nam, luôn hiển thị trên bản đồ
+// dù không nằm trong dữ liệu 63 tỉnh thành lập chi bộ. Vì các đảo quá nhỏ để lộ hình dạng
+// thật ở tỷ lệ bản đồ này, mỗi quần đảo được vẽ như một cụm đảo liền khối (hiệu ứng "goo"
+// gộp nhiều đốm tròn chồng nhau) thay vì rải rác từng chấm rời rạc.
+const HOANG_SA_CENTER: [number, number] = [111.77, 16.41];
+const HOANG_SA_BLOBS: [number, number, number][] = [
+  [-9, -7, 5.5], [6, -10, 4.5], [10, 1, 5.5], [-3, 9, 5], [-11, 4, 3.8],
+  [2, -1, 3.5], [12, -3, 3.2], [-13, -3, 3],
+];
+
+const TRUONG_SA_CENTER: [number, number] = [113.8, 11.9];
+const TRUONG_SA_BLOBS: [number, number, number][] = [
+  [-20, -14, 6], [-6, -19, 5], [12, -13, 6], [22, -3, 5], [19, 9, 6],
+  [4, 13, 6], [-11, 16, 5], [-23, 6, 4.5], [0, 0, 4.5], [-14, -6, 4],
+  [10, 2, 4], [-2, -9, 3.5], [16, -20, 3.5], [-27, -3, 3.2],
+];
+
+function IslandCluster({ blobs, fill, outline, filterId }: {
+  blobs: [number, number, number][]; fill: string; outline: string; filterId: string;
+}) {
+  return (
+    <>
+      <g filter={`url(#${filterId})`}>
+        {blobs.map(([cx, cy, r], i) => (
+          <circle key={`o${i}`} cx={cx} cy={cy} r={r + 3} fill={outline} />
+        ))}
+      </g>
+      <g filter={`url(#${filterId})`}>
+        {blobs.map(([cx, cy, r], i) => (
+          <circle key={`f${i}`} cx={cx} cy={cy} r={r} fill={fill} />
+        ))}
+      </g>
+    </>
+  );
+}
+
 function VietnamMap({
   litProvinces,
   activeId,
@@ -2475,6 +2555,11 @@ function VietnamMap({
         <filter id="dot-glow" x="-300%" y="-300%" width="700%" height="700%">
           <feGaussianBlur stdDeviation="4" result="blur" />
           <feMerge><feMergeNode in="blur" /><feMergeNode in="SourceGraphic" /></feMerge>
+        </filter>
+        <filter id="goo-island" x="-60%" y="-60%" width="220%" height="220%">
+          <feGaussianBlur in="SourceGraphic" stdDeviation="2.4" result="blur" />
+          <feColorMatrix in="blur" mode="matrix"
+            values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 32 -13" />
         </filter>
       </defs>
 
@@ -2520,6 +2605,26 @@ function VietnamMap({
           </Marker>
         );
       })}
+
+      {/* Hoàng Sa & Trường Sa — chủ quyền Việt Nam, hiển thị cố định không phụ thuộc dữ liệu chi bộ.
+          Vẽ thành cụm đảo liền khối (hiệu ứng goo) thay vì rải chấm rời rạc. */}
+      <Marker coordinates={HOANG_SA_CENTER}>
+        <IslandCluster blobs={HOANG_SA_BLOBS} fill="#A9793D" outline="#2B1E10" filterId="goo-island" />
+        <text y={-27} textAnchor="middle" fill="#E7C873" fontSize="8"
+          fontFamily="Be Vietnam Pro" fontWeight="700"
+          style={{ letterSpacing: "1.5px", pointerEvents: "none", userSelect: "none" }}>
+          HOÀNG SA
+        </text>
+      </Marker>
+
+      <Marker coordinates={TRUONG_SA_CENTER}>
+        <IslandCluster blobs={TRUONG_SA_BLOBS} fill="#A9793D" outline="#2B1E10" filterId="goo-island" />
+        <text y={-36} textAnchor="middle" fill="#E7C873" fontSize="8"
+          fontFamily="Be Vietnam Pro" fontWeight="700"
+          style={{ letterSpacing: "1.5px", pointerEvents: "none", userSelect: "none" }}>
+          TRƯỜNG SA
+        </text>
+      </Marker>
 
       {/* Province label on hover / active — works for any of the 63 provinces */}
       {(hovered || activeId) && (() => {
